@@ -1,7 +1,7 @@
-import { playEpisode, recordEpisode } from './video.js?v=9';
-import * as music from './music.js?v=9';
-import { setupDesk } from './desk.js?v=9';
-import { episodePicture } from './card.js?v=9';
+import { playEpisode, recordEpisode } from './video.js?v=10';
+import * as music from './music.js?v=10';
+import { setupDesk } from './desk.js?v=10';
+import { episodePicture } from './card.js?v=10';
 
 const $ = (id) => document.getElementById(id);
 const API = new URL('api/', location.href).href;
@@ -61,7 +61,7 @@ function render(ep) {
     $('locked').textContent = `coming soon on this page: ${ep.locked.join(', ')} (CoinGecko Analyst data). what you see now is public data only.`;
   } else $('locked').hidden = true;
 
-  $('beats').innerHTML = ep.beats.map((b) => `<li class="${b.twist ? 'twist' : ''}">${esc(b.text)}${b.tx ? ` <a href="https://solscan.io/tx/${esc(b.tx)}" target="_blank" rel="noopener">see the tx ↗</a>` : ''}</li>`).join('');
+  $('beats').innerHTML = ep.beats.map((b) => `<li class="${b.twist ? 'twist' : ''}">${esc(b.text)}${b.tx ? ` <a href="https://solscan.io/tx/${esc(b.tx)}" target="_blank" rel="noopener">see the tx ↗</a>` : ''}${b.wallet ? ` <a href="https://solscan.io/account/${esc(b.wallet)}" target="_blank" rel="noopener">see that wallet ↗</a>` : ''}${b.kind === 'data' ? ' <span class="src">from the numbers</span>' : ''}</li>`).join('');
 
   $('cast').innerHTML = ep.cast.map((c) => {
     const s = c.stats || {};
@@ -122,9 +122,19 @@ function verdict(ep) {
     lines.push(`${cr.bots} bot${cr.bots > 1 ? 's' : ''} in the top traders, ${signed(cr.botPnl)} between them.`);
     brief.push(`${cr.bots} bot${cr.bots > 1 ? 's' : ''}`);
   }
-  const twists = ep.beats.filter((b) => b.twist).length;
-  lines.push(twists ? `plot twist: ${twists > 1 ? `${twists} links` : 'a link'} between cast wallets, read from Solana.` : 'no plot twist: no links found between the cast wallets we checked.');
-  brief.push(twists ? 'plot twist found 👀' : 'no twist, clean episode');
+  const chain = ep.beats.filter((b) => b.twist && b.kind !== 'data');
+  const data = ep.beats.find((b) => b.twist && b.kind === 'data');
+  const bundle = chain.find((b) => b.wallet);
+  if (chain.length) {
+    lines.push(bundle ? 'plot twist: wallets in the top share one funder, read from Solana.' : `plot twist: ${chain.length > 1 ? `${chain.length} links` : 'a link'} between top wallets, read from Solana.`);
+    brief.push(bundle ? 'one funder behind the top wallets 👀' : 'plot twist found 👀');
+  } else if (data) {
+    lines.push(data.text.replace(/^plot twist:\s*/, 'plot twist (from the numbers): ') + ' no wallet links found on Solana this time.');
+    brief.push('twist in the numbers 👀');
+  } else {
+    lines.push('no plot twist: no links found between the top wallets we checked.');
+    brief.push('no twist, clean episode');
+  }
   return { sym, big, lines, brief };
 }
 

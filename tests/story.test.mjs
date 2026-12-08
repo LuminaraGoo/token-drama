@@ -1,8 +1,8 @@
 // Offline tests: fixtures follow the response examples in the CoinGecko API docs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normTrader, normHolder, castFrom, pricePath, holdersPath, storyline } from '../lib/story.mjs';
-import { findFunding, linkWallets } from '../lib/solana.mjs';
+import { normTrader, normHolder, castFrom, pricePath, holdersPath, storyline, dataTwist } from '../lib/story.mjs';
+import { findFunding, linkWallets, groupByFunder } from '../lib/solana.mjs';
 
 const trader = (o) => normTrader({
   address: o.a, label: o.label ?? null, realized_pnl_usd: String(o.r ?? 0), unrealized_pnl_usd: o.u == null ? null : String(o.u),
@@ -95,4 +95,44 @@ test('crowd splits the top traders into people and bots, winners and losers', as
   const c = crowd([t('a', 100), t('b', -40), t('c', 0), t('bot', 900, 800, 400), t('pool', 5, 1, 1, 'Raydium pool')]);
   assert.equal(c.traders, 4); assert.equal(c.bots, 1); assert.equal(c.people, 3);
   assert.equal(c.inProfit, 1); assert.equal(c.inLoss, 1); assert.equal(c.profit, 100); assert.equal(c.loss, -40); assert.equal(c.botPnl, 900);
+});
+
+test('bundle: 3+ wallets with one first funder, biggest group first, self-funding ignored', () => {
+  const w = (address, funder) => ({ address, funder });
+  const g = groupByFunder([w('A', 'F'), w('B', 'F'), w('C', 'F'), w('D', 'G'), w('E', 'G'), w('F', 'F'), w('A', 'F'), w('H', null)]);
+  assert.equal(g.length, 1);
+  assert.equal(g[0].funder, 'F');
+  assert.deepEqual(g[0].members.map((x) => x.address), ['A', 'B', 'C']);
+});
+
+test('storyline: a bundle becomes the twist and swallows the same-funder pair', () => {
+  const members = ['A', 'B', 'C'].map((address, i) => ({ address, pctSupply: 2, firstSeen: new Date(Date.UTC(2026, 0, 1, i)).toISOString(), role: i === 0 ? 'the whale' : null }));
+  const links = [
+    { a: 'A', b: 'B', why: 'same funder', via: 'FUNDERxxxxxxxxx1' },
+    { a: 'FUNDERxxxxxxxxx1', b: 'A', why: 'bundle', via: 'FUNDERxxxxxxxxx1', members },
+  ];
+  const { beats } = storyline({ symbol: 'T', price: null, holders: null, cast: [], links });
+  const tw = beats.filter((b) => b.twist);
+  assert.equal(tw.length, 1);
+  assert.match(tw[0].text, /3 of the top wallets got their very first SOL from the same wallet/);
+  assert.match(tw[0].text, /within 2 hours/);
+  assert.match(tw[0].text, /6\.0% of T/);
+  assert.match(tw[0].text, /the whale is one of them/);
+  assert.equal(tw[0].wallet, 'FUNDERxxxxxxxxx1');
+});
+
+test('data twist only when the chain gave none, and only if the numbers say so', () => {
+  const crowd = { traders: 10, bots: 2, botPnl: 900000, people: 8, inProfit: 3, inLoss: 5, profit: 300000, loss: -50000 };
+  const { beats } = storyline({ symbol: 'T', price: null, holders: null, cast: [], links: [], facts: { crowd } });
+  const tw = beats.find((b) => b.twist);
+  assert.equal(tw.kind, 'data');
+  assert.match(tw.text, /2 bots made \$900\.0K on T.*3 winning humans.*\$300\.0K/);
+  // bots earned less than humans, more humans lost: the crowd twist
+  assert.match(dataTwist({ symbol: 'T', crowd: { ...crowd, botPnl: 10 } }), /5 of 8 lost money/);
+  // nothing true to say: no twist
+  assert.equal(dataTwist({ symbol: 'T', crowd: { traders: 3, bots: 0, botPnl: 0, people: 3, inProfit: 3, inLoss: 0, profit: 1, loss: 0 } }), null);
+  // a chain twist wins over the numbers
+  const withLink = storyline({ symbol: 'T', price: null, holders: null, cast: [], links: [{ a: 'A', b: 'B', why: 'cosigned', via: 'S' }], facts: { crowd } });
+  assert.equal(withLink.beats.filter((b) => b.twist).length, 1);
+  assert.equal(withLink.beats.find((b) => b.twist).kind, undefined);
 });

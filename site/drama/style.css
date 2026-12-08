@@ -58,6 +58,8 @@ canvas { width: 100%; display: block; }
 .beats li { background: #fff; border: 2px solid var(--ink); border-radius: 12px; padding: 11px 14px; font-size: 16px; }
 .beats li.twist { background: var(--ink); color: #fff; font-weight: 700; }
 .beats li.twist::before { content: '✦ '; color: var(--pink); }
+.beats li.twist a { color: var(--pink); }
+.beats li .src { font-size: 12px; font-weight: 600; opacity: .7; border: 1px solid currentColor; border-radius: 99px; padding: 1px 8px; margin-left: 4px; white-space: nowrap; }
 
 .section { font-family: 'Bagel Fat One', cursive; font-weight: 400; font-size: 36px; margin: 30px 0 14px; }
 .cast { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; }
