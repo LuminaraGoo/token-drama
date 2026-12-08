@@ -85,7 +85,13 @@ canvas { width: 100%; display: block; }
 .verdict .big b { font: 34px/1 'Bagel Fat One', cursive; color: var(--ink); }
 .verdict .big span { font-size: 14px; color: var(--muted); }
 .verdict ul { margin: 0; padding-left: 18px; font-size: 14.5px; line-height: 1.4; display: grid; gap: 5px; }
-.verdict .btn { margin-top: auto; align-self: flex-start; padding: 10px 14px; font-size: 14px; }
+.verdict .v-actions { margin-top: auto; display: flex; flex-wrap: wrap; gap: 8px; }
+.verdict .v-actions .btn, .verdict .v-actions .ghost { margin: 0; padding: 10px 14px; font-size: 14px; }
+.pic { padding: 0; width: min(980px, 94vw); max-height: 94vh; border: 2px solid var(--ink); border-radius: 16px; box-shadow: var(--shadow); background: var(--paper); color: var(--ink); overflow: auto; }
+.pic::backdrop { background: rgba(42, 18, 56, .45); backdrop-filter: blur(3px); }
+.pic .win-bar .x { width: 26px; height: 26px; padding: 0; border-radius: 50%; background: #fff; color: var(--ink); font: 700 14px/1 'Space Grotesk', sans-serif; box-shadow: none; }
+.pic img { display: block; width: 100%; aspect-ratio: 16 / 9; border: 2px solid var(--ink); border-radius: 12px; background: linear-gradient(135deg, #ffd6ec, #d9ccff); }
+.pic .vid-actions { margin-top: 16px; }
 .fact { font-size: 12px; border: 1.5px solid var(--ink); border-radius: 999px; padding: 2px 9px; background: var(--paper); }
 .fact.link { background: var(--ink); color: #fff; }
 /* the pink laptop the episode video plays in */

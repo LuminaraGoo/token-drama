@@ -18,7 +18,7 @@
 <meta name="twitter:image" content="https://luminarago.xyz/drama/og.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Space+Grotesk:wght@400;500;700&family=VT323&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <div class="sky" aria-hidden="true"></div>
@@ -122,11 +122,24 @@
     <p class="fine">every number comes from CoinGecko onchain data and the Solana blockchain at the time of the episode. wallets are addresses, not people we know. this is a story about what happened, not advice on what to buy.</p>
   </section>
 
+  <dialog id="pic" class="pic win" aria-label="episode picture">
+    <div class="win-bar"><span id="pic-name">episode.png</span><button type="button" id="pic-close" class="x" aria-label="close">×</button></div>
+    <div class="win-body">
+      <img id="pic-img" alt="the cast and the verdict of this episode in one picture">
+      <div class="vid-actions">
+        <button type="button" id="pic-copy" class="ghost">copy picture</button>
+        <button type="button" id="pic-share" class="ghost" hidden>share picture</button>
+        <a id="pic-save" class="btn" download>save png</a>
+      </div>
+      <p id="pic-status" class="vid-status">copy it, then paste into your X post ♡</p>
+    </div>
+  </dialog>
+
   <footer>
     <span>data by <a href="https://www.coingecko.com/en/api?utm_source=tokendrama&utm_medium=referral" target="_blank" rel="noopener">CoinGecko API</a> · wallets read from Solana</span>
     <span>made by <a href="https://x.com/LuminaraGo" target="_blank" rel="noopener">@LuminaraGo</a> for the Long Tail hackathon · not financial advice</span>
   </footer>
 </main>
-<script type="module" src="app.js?v=6"></script>
+<script type="module" src="app.js?v=7"></script>
 </body>
 </html>

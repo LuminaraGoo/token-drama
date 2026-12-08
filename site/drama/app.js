@@ -1,6 +1,7 @@
-import { playEpisode, recordEpisode } from './video.js?v=6';
-import * as music from './music.js?v=6';
-import { setupDesk } from './desk.js?v=6';
+import { playEpisode, recordEpisode } from './video.js?v=7';
+import * as music from './music.js?v=7';
+import { setupDesk } from './desk.js?v=7';
+import { episodePicture } from './card.js?v=7';
 
 const $ = (id) => document.getElementById(id);
 const API = new URL('api/', location.href).href;
@@ -87,6 +88,7 @@ function render(ep) {
     : 'CoinGecko has no trader data for this token yet. top traders cover tokens created after Sept 2023, and not stablecoins or wSOL.';
 
   $('episode').hidden = false;
+  if ($('pic-open')) $('pic-open').onclick = () => openPicture(ep);
   drawChart(ep);
   setupVideo(ep);
   const watch = new URLSearchParams(location.search).get('watch');
@@ -131,9 +133,44 @@ function verdictCard(ep) {
     <span class="role">the verdict</span>
     ${v.big ? `<div class="big"><b>${esc(v.big.n)}</b><span>${esc(v.big.label)}</span></div>` : ''}
     <ul>${v.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>
-    <a class="btn" href="${esc(href)}" target="_blank" rel="noopener">share the verdict on X</a>
+    <div class="v-actions"><a class="btn" href="${esc(href)}" target="_blank" rel="noopener">share the verdict on X</a>
+    <button type="button" class="ghost" id="pic-open">get the picture ✦</button></div>
   </article>`;
 }
+
+// ---------- the episode as one picture: copy it, save it, or share it from a phone ----------
+let picUrl = null;
+async function openPicture(ep) {
+  const v = verdict(ep);
+  const name = `${v.sym.toLowerCase().replace(/[^a-z0-9]/g, '') || 'token'}-drama.png`;
+  $('pic-name').textContent = name;
+  $('pic-status').textContent = 'drawing the picture…';
+  $('pic-img').removeAttribute('src');
+  $('pic').showModal();
+  const blobP = episodePicture(ep, v);
+  const blob = await blobP;
+  if (picUrl) URL.revokeObjectURL(picUrl);
+  picUrl = URL.createObjectURL(blob);
+  $('pic-img').src = picUrl;
+  $('pic-save').href = picUrl; $('pic-save').download = name;
+  $('pic-status').textContent = 'copy it, then paste into your X post ♡';
+  const file = new File([blob], name, { type: 'image/png' });
+  const canShare = matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] });
+  $('pic-share').hidden = !canShare;
+  $('pic-share').onclick = async () => {
+    try { await navigator.share({ files: [file], text: `the $${v.sym} verdict 🎬\n${shareUrl(ep)}` }); $('pic-status').textContent = 'sent ♡'; }
+    catch (e) { if (e.name !== 'AbortError') $('pic-status').textContent = 'could not open sharing here: ' + e.message; }
+  };
+  $('pic-copy').hidden = !(navigator.clipboard?.write && window.ClipboardItem);
+  $('pic-copy').onclick = async () => {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      $('pic-status').textContent = 'copied ♡ now paste it into your X post (ctrl+v / cmd+v)';
+    } catch (e) { $('pic-status').textContent = 'copy is blocked in this browser. use "save png" or right-click the picture'; }
+  };
+}
+$('pic-close').onclick = () => $('pic').close();
+$('pic').addEventListener('click', (e) => { if (e.target === $('pic')) $('pic').close(); });
 
 // ---------- the episode video: plays in the pink laptop, shares as a link, saves as a file ----------
 function shareUrl(ep) {
