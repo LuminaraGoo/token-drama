@@ -88,3 +88,11 @@ test('plot twist names the roles', () => {
   const { beats } = storyline({ symbol: 'X', price, cast, links: [{ a: 'A', b: 'B', why: 'same funder', via: 'FFFFFFFFFF' }] });
   assert.match(beats.at(-1).text, /the dev and main character were funded by the same wallet/);
 });
+
+test('crowd splits the top traders into people and bots, winners and losers', async () => {
+  const { crowd } = await import('../lib/story.mjs');
+  const t = (address, pnl, buys = 5, sells = 5, label = null) => ({ address, pnl, buys, sells, label });
+  const c = crowd([t('a', 100), t('b', -40), t('c', 0), t('bot', 900, 800, 400), t('pool', 5, 1, 1, 'Raydium pool')]);
+  assert.equal(c.traders, 4); assert.equal(c.bots, 1); assert.equal(c.people, 3);
+  assert.equal(c.inProfit, 1); assert.equal(c.inLoss, 1); assert.equal(c.profit, 100); assert.equal(c.loss, -40); assert.equal(c.botPnl, 900);
+});

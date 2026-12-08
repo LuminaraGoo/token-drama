@@ -78,6 +78,14 @@ canvas { width: 100%; display: block; }
 .card .pnl { font-family: 'Bagel Fat One', cursive; font-size: 30px; }
 .card .facts { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; margin-top: auto; }
 .card .facts:empty { display: none; }
+.card.verdict { cursor: default; background: linear-gradient(160deg, #fff 0%, #ffe6f3 100%); }
+.card.verdict:hover { transform: none; box-shadow: var(--shadow); }
+.card.verdict .role { background: var(--pink); }
+.verdict .big { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.verdict .big b { font: 34px/1 'Bagel Fat One', cursive; color: var(--ink); }
+.verdict .big span { font-size: 14px; color: var(--muted); }
+.verdict ul { margin: 0; padding-left: 18px; font-size: 14.5px; line-height: 1.4; display: grid; gap: 5px; }
+.verdict .btn { margin-top: auto; align-self: flex-start; padding: 10px 14px; font-size: 14px; }
 .fact { font-size: 12px; border: 1.5px solid var(--ink); border-radius: 999px; padding: 2px 9px; background: var(--paper); }
 .fact.link { background: var(--ink); color: #fff; }
 /* the pink laptop the episode video plays in */

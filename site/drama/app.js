@@ -1,6 +1,6 @@
-import { playEpisode, recordEpisode } from './video.js?v=5';
-import * as music from './music.js?v=5';
-import { setupDesk } from './desk.js?v=5';
+import { playEpisode, recordEpisode } from './video.js?v=6';
+import * as music from './music.js?v=6';
+import { setupDesk } from './desk.js?v=6';
 
 const $ = (id) => document.getElementById(id);
 const API = new URL('api/', location.href).href;
@@ -79,7 +79,7 @@ function render(ep) {
       <p class="line">${esc(c.line)}</p>
       <div class="facts">${facts.map((f) => `<span class="fact">${esc(f)}</span>`).join('')}${c.linked ? '<span class="fact link">linked to the cast</span>' : ''}</div>
     </article>`;
-  }).join('');
+  }).join('') + verdictCard(ep);
   const noCast = ep.cast.length < 2;
   $('no-cast').hidden = !noCast;
   if (noCast) $('no-cast').textContent = ep.locked.includes('top traders')
@@ -91,6 +91,48 @@ function render(ep) {
   setupVideo(ep);
   const watch = new URLSearchParams(location.search).get('watch');
   (watch ? document.querySelector('.laptop') : $('episode')).scrollIntoView({ behavior: 'smooth', block: watch ? 'center' : 'start' });
+}
+
+// ---------- the verdict: the episode in a few lines, from the same data ----------
+function verdict(ep) {
+  const sym = String(ep.token.symbol || 'token').replace(/^\$/, '');
+  const cr = ep.crowd;
+  const lines = []; const brief = [];
+  let big = null;
+  if (cr?.people) {
+    big = { n: `${cr.inProfit}/${cr.people}`, label: 'of the biggest wallets are up' };
+    lines.push(`CoinGecko's top traders (the biggest wallets by profit, buys and holdings): ${cr.inProfit} of ${cr.people} are up${cr.profit ? `, ${signed(cr.profit)} together` : ''}. ${cr.inLoss ? `${cr.inLoss} down, ${usd(cr.loss)}.` : 'none of them is down.'}`);
+    brief.push(`${cr.inProfit}/${cr.people} of the biggest wallets are up`);
+  } else {
+    const best = ep.cast.filter((c) => c.stats?.pnl != null).sort((a, b) => b.stats.pnl - a.stats.pnl)[0];
+    if (best) { big = { n: signed(best.stats.pnl), label: `best result: ${best.title}` }; brief.push(`best result ${signed(best.stats.pnl)}`); }
+  }
+  if (ep.devHoldingPct != null) {
+    const out = ep.devHoldingPct < 0.05;
+    lines.push(out ? 'the dev is out: holds none of the supply.' : `the dev still holds ${ep.devHoldingPct.toFixed(1)}% of the supply.`);
+    brief.push(out ? 'dev is out' : `dev holds ${ep.devHoldingPct.toFixed(1)}%`);
+  }
+  if (cr?.bots) {
+    lines.push(`${cr.bots} bot${cr.bots > 1 ? 's' : ''} in the top traders, ${signed(cr.botPnl)} between them.`);
+    brief.push(`${cr.bots} bot${cr.bots > 1 ? 's' : ''}`);
+  }
+  const twists = ep.beats.filter((b) => b.twist).length;
+  lines.push(twists ? `plot twist: ${twists > 1 ? `${twists} links` : 'a link'} between cast wallets, read from Solana.` : 'no plot twist: no links found between the cast wallets we checked.');
+  brief.push(twists ? 'plot twist found 👀' : 'no twist, clean episode');
+  return { sym, big, lines, brief };
+}
+
+function verdictCard(ep) {
+  if (!ep.cast.length) return '';
+  const v = verdict(ep);
+  const text = `the $${v.sym} verdict 🎬\n${v.brief.join(' · ')}\n\nwho really made money on your coin?`;
+  const href = 'https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(shareUrl(ep));
+  return `<article class="card verdict">
+    <span class="role">the verdict</span>
+    ${v.big ? `<div class="big"><b>${esc(v.big.n)}</b><span>${esc(v.big.label)}</span></div>` : ''}
+    <ul>${v.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>
+    <a class="btn" href="${esc(href)}" target="_blank" rel="noopener">share the verdict on X</a>
+  </article>`;
 }
 
 // ---------- the episode video: plays in the pink laptop, shares as a link, saves as a file ----------
@@ -111,15 +153,32 @@ function setupVideo(ep) {
   const text = `${ep.title} 🎬\nwho really made money on $${sym}? the cast, the plot, the twist`;
   $('share').href = 'https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(shareUrl(ep));
   $('replay').onclick = async () => { await music.unlock(); play(); };
+  const name = `${sym.toLowerCase().replace(/[^a-z0-9]/g, '') || 'token'}-drama`;
+  // phones: hand the file to the system share sheet (X, Telegram...) instead of downloading it
+  const phone = matchMedia('(pointer: coarse)').matches && !!navigator.canShare
+    && navigator.canShare({ files: [new File([''], 'x.mp4', { type: 'video/mp4' })] });
+  $('save').textContent = phone ? 'share video' : 'save mp4';
+  let ready = null; // a recorded file waiting for a tap: phones only open sharing on a fresh tap
   $('save').onclick = async () => {
+    if (ready) {
+      try { await navigator.share({ files: [ready], text }); $('vid-status').textContent = 'sent ♡'; }
+      catch (e) { if (e.name !== 'AbortError') $('vid-status').textContent = 'could not open sharing here: ' + e.message; }
+      return;
+    }
     const btns = [$('save'), $('replay')];
     btns.forEach((b) => { b.disabled = true; });
     $('sound').hidden = true;
     try {
       const { blob, ext } = await recordEpisode(ep, cv, (p) => { $('vid-status').textContent = `recording in real time… ${Math.round(p * 100)}%`; });
+      if (phone) {
+        ready = new File([blob], `${name}.${ext}`, { type: blob.type });
+        $('save').textContent = 'send to X ↗';
+        $('vid-status').textContent = 'ready ♡ tap "send to X ↗" and pick X';
+        return;
+      }
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `${sym.toLowerCase().replace(/[^a-z0-9]/g, '') || 'token'}-drama.${ext}`;
+      a.download = `${name}.${ext}`;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
       $('vid-status').textContent = ext === 'mp4' ? 'saved ♡ attach the mp4 to your post' : 'saved as .webm (this browser has no mp4). Chrome saves mp4';
