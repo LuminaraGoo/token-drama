@@ -1,7 +1,7 @@
-import { playEpisode, recordEpisode } from './video.js?v=16';
-import * as music from './music.js?v=16';
-import { setupDesk } from './desk.js?v=16';
-import { episodePicture } from './card.js?v=16';
+import { playEpisode, recordEpisode } from './video.js?v=17';
+import * as music from './music.js?v=17';
+import { setupDesk } from './desk.js?v=17';
+import { episodePicture } from './card.js?v=17';
 
 const $ = (id) => document.getElementById(id);
 const API = new URL('api/', location.href).href;
