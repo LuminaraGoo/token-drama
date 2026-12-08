@@ -1,4 +1,4 @@
-import { playEpisode, recordEpisode } from './video.js';
+import { playEpisode, recordEpisode } from './video.js?v=2';
 
 const $ = (id) => document.getElementById(id);
 const API = new URL('api/', location.href).href;
