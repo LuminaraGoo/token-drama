@@ -1,5 +1,5 @@
 // The laptop desktop: little apps that open over the screen. Just for fun, no data in here.
-import * as music from './music.js?v=3';
+import * as music from './music.js?v=4';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -42,32 +42,19 @@ const APPS = {
     open: () => document.querySelector('[data-app="dms"] .badge')?.classList.add('read'),
   },
   vibes: {
-    title: 'vibes.mp3', side: 'right',
+    title: 'vibes.mp3', side: 'right', cls: 'ipod-app',
     body: () => `
-      <div class="np" id="np"><span class="disc"></span><div><b id="np-title"></b><small id="np-artist"></small></div>
-        <span class="eq"><i></i><i></i><i></i><i></i></span></div>
-      <div class="ctrls"><button type="button" data-m="prev" aria-label="previous">«</button>
-        <button type="button" data-m="toggle" class="main" id="np-toggle" aria-label="play">▶</button>
-        <button type="button" data-m="next" aria-label="next">»</button></div>
-      <ul class="tracks">${music.TRACKS.map((t, i) => `<li><button type="button" data-track="${i}">♫ ${esc(t.title)} <small>· ${esc(t.mood)}</small></button></li>`).join('')}</ul>
-      <p class="hint">the track that's on here goes into your video and your mp4. all tracks are CC0, free to post.</p>`,
-    mount: (el) => {
-      el.addEventListener('click', async (e) => {
-        const b = e.target.closest('button'); if (!b) return;
-        await music.unlock();
-        if (b.dataset.track != null) { await music.setTrack(Number(b.dataset.track), { keepPlaying: false }); await music.play(); }
-        if (b.dataset.m === 'next') await music.setTrack(music.state().index + 1);
-        if (b.dataset.m === 'prev') await music.setTrack(music.state().index - 1);
-        if (b.dataset.m === 'toggle') music.state().playing ? music.stop() : music.play();
-      });
-      return music.onChange((st) => {
-        el.querySelector('#np-title').textContent = st.track.title;
-        el.querySelector('#np-artist').textContent = st.track.artist;
-        el.querySelector('#np').classList.toggle('playing', st.playing);
-        el.querySelector('#np-toggle').textContent = st.playing ? '❚❚' : '▶';
-        el.querySelectorAll('[data-track]').forEach((x) => x.classList.toggle('on', Number(x.dataset.track) === st.index));
-      });
-    },
+      <div class="ipod">
+        <div class="lcd" id="lcd" aria-live="polite"></div>
+        <div class="wheel" id="wheel">
+          <button type="button" class="w-menu" data-w="menu">MENU</button>
+          <button type="button" class="w-prev" data-w="prev" aria-label="previous track">«</button>
+          <button type="button" class="w-next" data-w="next" aria-label="next track">»</button>
+          <button type="button" class="w-play" data-w="play" aria-label="play or pause">▶❚❚</button>
+          <button type="button" class="w-center" data-w="ok" aria-label="select"></button>
+        </div>
+      </div>`,
+    mount: (el) => mountIpod(el),
   },
   wishlist: {
     title: 'wishlist.txt', side: 'right',
@@ -96,6 +83,69 @@ const APPS = {
   },
 };
 
+// ---------- the iPod-style player behind vibes.mp3 ----------
+function mountIpod(el) {
+  const lcd = el.querySelector('#lcd');
+  const MAIN = ['now playing', 'tracks', 'shuffle vibes', 'about'];
+  let view = 'main'; let hi = 0; let timer = null;
+  const fmt = (x) => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}`;
+  const items = () => (view === 'main' ? MAIN : view === 'tracks' ? music.TRACKS.map((t) => t.title) : []);
+
+  function draw() {
+    const st = music.state();
+    const head = { main: 'vibes', tracks: 'tracks', now: 'now playing', about: 'about' }[view];
+    const bar = `<div class="lcd-bar"><span>${st.playing ? '▶' : '❚❚'}</span><b>${head}</b><span class="batt"></span></div>`;
+    if (view === 'now') {
+      const { t, dur } = music.progress();
+      lcd.innerHTML = `${bar}<div class="lcd-now"><small>${st.index + 1} of ${music.TRACKS.length}</small>
+        <b>${esc(st.track.title)}</b><span>${esc(st.track.artist)}</span><em>${esc(st.track.mood)}</em>
+        <div class="prog"><i style="width:${(100 * t / dur).toFixed(1)}%"></i></div>
+        <div class="times"><span>${fmt(t)}</span><span>-${fmt(dur - t)}</span></div></div>`;
+    } else if (view === 'about') {
+      lcd.innerHTML = `${bar}<div class="lcd-about">the track playing here goes into your episode video and your mp4.<br><br>all tracks are CC0: free to post, no credit needed.</div>`;
+    } else {
+      lcd.innerHTML = bar + '<ul class="lcd-list">' + items().map((x, i) => {
+        const now = view === 'tracks' && i === st.index && st.playing ? ' ♫' : '';
+        return `<li class="${i === hi ? 'hi' : ''}" data-i="${i}">${esc(x)}${now}<span>›</span></li>`;
+      }).join('') + '</ul>';
+    }
+  }
+  function go(v, h = 0) {
+    view = v; hi = h; draw();
+    clearInterval(timer); if (v === 'now') timer = setInterval(draw, 500);
+  }
+  async function select(i) {
+    await music.unlock();
+    if (view === 'main') {
+      if (i === 0) go('now');
+      else if (i === 1) go('tracks', music.state().index);
+      else if (i === 2) { await music.setTrack(Math.floor(Math.random() * music.TRACKS.length), { keepPlaying: false }); await music.play(); go('now'); }
+      else go('about');
+    } else if (view === 'tracks') {
+      await music.setTrack(i, { keepPlaying: false }); await music.play(); go('now');
+    }
+  }
+  el.querySelector('#wheel').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-w]'); if (!b) return;
+    await music.unlock();
+    const w = b.dataset.w;
+    if (w === 'menu') go(view === 'tracks' || view === 'now' || view === 'about' ? 'main' : 'main', view === 'tracks' ? 1 : view === 'now' ? 0 : view === 'about' ? 3 : hi);
+    if (w === 'prev') await music.setTrack(music.state().index - 1);
+    if (w === 'next') await music.setTrack(music.state().index + 1);
+    if (w === 'play') music.state().playing ? music.stop() : await music.play();
+    if (w === 'ok') { if (items().length) await select(hi); else go('main'); }
+  });
+  // scroll on the wheel (or the screen) moves the highlight, like spinning a click wheel
+  el.querySelector('.ipod').addEventListener('wheel', (e) => {
+    const n = items().length; if (!n) return;
+    e.preventDefault(); hi = (hi + (e.deltaY > 0 ? 1 : -1) + n) % n; draw();
+  }, { passive: false });
+  lcd.addEventListener('click', (e) => { const li = e.target.closest('[data-i]'); if (li) { hi = Number(li.dataset.i); select(hi); } });
+  const off = music.onChange(draw);
+  go(music.state().playing ? 'now' : 'main');
+  return () => { off(); clearInterval(timer); };
+}
+
 let openApp = null;
 function close() {
   if (!openApp) return;
@@ -109,7 +159,7 @@ function open(id) {
   if (was === id) return;
   const app = APPS[id];
   const el = document.createElement('div');
-  el.className = `app ${app.side}`; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', app.title);
+  el.className = `app ${app.side} ${app.cls || ''}`; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', app.title);
   el.innerHTML = `<div class="app-bar"><span>${esc(app.title)}</span><button type="button" aria-label="close">×</button></div><div class="app-body">${app.body()}</div>`;
   el.querySelector('.app-bar button').onclick = close;
   $('apps').appendChild(el);

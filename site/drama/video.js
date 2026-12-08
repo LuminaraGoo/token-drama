@@ -1,8 +1,8 @@
 // Turns one episode into a 9:16 video, drawn on a canvas and recorded in the browser.
 // Every number on screen comes from the episode JSON: nothing is added here.
-import * as music from './music.js?v=3';
+import * as music from './music.js?v=4';
 
-const W = 1080; const H = 1920; const FPS = 30;
+const W = 1080; const H = 1350; const FPS = 30; // 4:5, fills the laptop screen and the X feed
 const C = {
   pink: '#ff5fb0', pink2: '#ffb3d9', lilac: '#b79cff', ink: '#2a1238', paper: '#fff7fc',
   green: '#12a36b', red: '#e3365b', muted: '#7a5f88', sky1: '#ffd6ec', sky2: '#d9ccff',
@@ -84,43 +84,42 @@ function pill(g, text, x, y, color, size = 52) {
 }
 function footer(g) {
   g.font = '500 30px "Space Grotesk"'; g.fillStyle = C.muted; g.textAlign = 'center';
-  g.fillText('data by CoinGecko API · wallets read from Solana · not financial advice', W / 2, H - 70);
+  g.fillText('data by CoinGecko API · wallets read from Solana · not financial advice', W / 2, H - 52);
   g.textAlign = 'left';
 }
 
-// ---------- scenes ----------
+// ---------- scenes (1080 x 1350) ----------
 function drawIntro(g, s, lt, ep, img) {
   const p = ease(lt / 0.7);
-  const y = 300 + (1 - p) * 260;
+  const y = 110 + (1 - p) * 200;
   g.globalAlpha = clamp(lt / 0.4);
-  windowFrame(g, 80, y, W - 160, 1150, 'tokendrama.exe');
-  g.font = '50px VT323'; g.fillStyle = C.pink; g.fillText('a reality show starring solana wallets', 140, y + 170);
+  windowFrame(g, 80, y, W - 160, 930, 'tokendrama.exe');
+  g.font = '46px VT323'; g.fillStyle = C.pink; g.fillText('a reality show starring solana wallets', 140, y + 160);
   const pop = back((lt - 0.3) / 0.6);
-  g.save(); g.translate(140, y + 420); g.scale(pop, pop);
-  stroked(g, 'token', 0, 0, 210, C.pink); stroked(g, 'drama', 0, 230, 210, C.pink);
+  g.save(); g.translate(140, y + 360); g.scale(pop, pop);
+  stroked(g, 'token', 0, 0, 180, C.pink); stroked(g, 'drama', 0, 195, 180, C.pink);
   g.restore();
-  const t2 = clamp((lt - 1.1) / 0.5);
-  g.globalAlpha = t2;
-  const iy = y + 830;
+  g.globalAlpha = clamp((lt - 1.1) / 0.5);
+  const iy = y + 660;
   if (img) {
-    g.save(); g.beginPath(); g.arc(230, iy + 70, 90, 0, Math.PI * 2); g.clip(); g.drawImage(img, 140, iy - 20, 180, 180); g.restore();
-    g.beginPath(); g.arc(230, iy + 70, 90, 0, Math.PI * 2); g.lineWidth = 6; g.strokeStyle = C.ink; g.stroke();
+    g.save(); g.beginPath(); g.arc(220, iy + 60, 80, 0, Math.PI * 2); g.clip(); g.drawImage(img, 140, iy - 20, 160, 160); g.restore();
+    g.beginPath(); g.arc(220, iy + 60, 80, 0, Math.PI * 2); g.lineWidth = 6; g.strokeStyle = C.ink; g.stroke();
   }
-  g.fillStyle = C.ink; g.font = '64px "Bagel Fat One"';
-  const lines = wrap(g, ep.title, img ? 560 : 780).slice(0, 3);
-  lines.forEach((l, i) => g.fillText(l, img ? 360 : 140, iy + 40 + i * 84));
+  g.fillStyle = C.ink; g.font = '60px "Bagel Fat One"';
+  const lines = wrap(g, ep.title, img ? 580 : 780).slice(0, 3);
+  lines.forEach((l, i) => g.fillText(l, img ? 340 : 140, iy + 40 + i * 78));
   g.globalAlpha = clamp((lt - 1.8) / 0.5);
   g.font = '500 38px "Space Grotesk"'; g.fillStyle = C.muted;
-  g.fillText('who really made money on $' + String(ep.token.symbol).replace(/^\$/, '') + '?', 140, y + 1290);
+  g.fillText('who really made money on $' + String(ep.token.symbol).replace(/^\$/, '') + '?', 140, y + 1030);
   g.globalAlpha = 1;
 }
 
 function drawPlot(g, s, lt, ep) {
-  const x = 70; const y = 220; const w = W - 140; const h = 1500;
+  const x = 70; const y = 100; const w = W - 140; const h = 1110;
   g.globalAlpha = clamp(lt / 0.3);
   windowFrame(g, x, y, w, h, 'the plot');
   const cs = ep.price.candles;
-  const cx = x + 50; const cy = y + 150; const cw = w - 100; const ch = 540;
+  const cx = x + 50; const cy = y + 160; const cw = w - 100; const ch = 380;
   const t0 = cs[0][0]; const t1 = cs[cs.length - 1][0];
   const lo = Math.min(...cs.map((c) => c[3])); const hi = Math.max(...cs.map((c) => c[2]));
   const logScale = hi / Math.max(lo, 1e-18) > 20; const f = logScale ? Math.log : (v) => v;
@@ -133,58 +132,56 @@ function drawPlot(g, s, lt, ep) {
   g.beginPath(); pts.forEach((c, i) => (i ? g.lineTo(X(c[0]), Y(c[4])) : g.moveTo(X(c[0]), Y(c[4]))));
   g.lineTo(X(pts[pts.length - 1][0]), cy + ch); g.lineTo(X(t0), cy + ch); g.closePath(); g.fillStyle = grd; g.fill();
   g.beginPath(); pts.forEach((c, i) => (i ? g.lineTo(X(c[0]), Y(c[4])) : g.moveTo(X(c[0]), Y(c[4]))));
-  g.strokeStyle = C.pink; g.lineWidth = 9; g.lineJoin = 'round'; g.lineCap = 'round'; g.stroke();
+  g.strokeStyle = C.pink; g.lineWidth = 8; g.lineJoin = 'round'; g.lineCap = 'round'; g.stroke();
   const p = ep.price;
   if (pts[pts.length - 1][0] >= p.athAt) {
     const k = back((lt - 0.3 - 3.0 * ((p.athAt - t0) / Math.max(1, t1 - t0))) / 0.5);
     g.save(); g.translate(X(p.athAt), Y(p.ath)); g.scale(k, k);
-    g.fillStyle = C.ink; g.beginPath(); g.arc(0, 0, 18, 0, Math.PI * 2); g.fill(); g.restore();
+    g.fillStyle = C.ink; g.beginPath(); g.arc(0, 0, 16, 0, Math.PI * 2); g.fill(); g.restore();
     g.globalAlpha = clamp(k);
-    g.font = '700 44px "Space Grotesk"'; g.fillStyle = C.ink;
+    g.font = '700 42px "Space Grotesk"'; g.fillStyle = C.ink;
     const lab = 'peak ' + usd(p.ath); const lw = g.measureText(lab).width;
-    g.fillText(lab, clamp(X(p.athAt) - lw / 2, cx, cx + cw - lw), Math.max(Y(p.ath) - 36, cy - 10));
+    g.fillText(lab, clamp(X(p.athAt) - lw / 2, cx, cx + cw - lw), Math.max(Y(p.ath) - 32, cy - 14));
     g.globalAlpha = 1;
   }
   const beats = ep.beats.filter((b) => !b.twist).slice(0, 4);
-  g.font = '500 44px "Space Grotesk"';
-  let by = cy + ch + 70;
+  g.font = '500 40px "Space Grotesk"';
+  let by = cy + ch + 56;
   beats.forEach((b, i) => {
     const a = clamp((lt - 1.2 - i * 0.9) / 0.4);
     if (a <= 0) return;
-    g.globalAlpha = a;
     const lines = wrap(g, b.text, cw - 60).slice(0, 2);
-    const bh = 40 + lines.length * 60;
-    if (by + bh > y + h - 30) return; // only what fits inside the window
+    const bh = 34 + lines.length * 54;
+    if (by + bh > y + h - 26) return; // only what fits inside the window
+    g.globalAlpha = a;
     g.fillStyle = '#fff'; rr(g, cx, by + (1 - a) * 30, cw, bh, 20); g.fill(); g.lineWidth = 4; g.strokeStyle = C.ink; g.stroke();
-    g.fillStyle = C.ink; lines.forEach((l, k) => g.fillText(l, cx + 30, by + (1 - a) * 30 + 66 + k * 60));
-    by += bh + 22;
+    g.fillStyle = C.ink; lines.forEach((l, k) => g.fillText(l, cx + 28, by + (1 - a) * 30 + 58 + k * 54));
+    by += bh + 18;
   });
   g.globalAlpha = 1;
 }
 
 function drawCast(g, s, lt, ep) {
   const c = s.c; const st = c.stats || {};
-  g.font = '110px "Bagel Fat One"'; g.fillStyle = C.ink;
-  g.fillText('the cast', 90, 310);
-  g.font = '50px VT323'; g.fillStyle = C.muted; g.fillText(`${s.i + 1} / ${s.n}`, W - 190, 290);
+  g.font = '96px "Bagel Fat One"'; g.fillStyle = C.ink;
+  g.fillText('the cast', 90, 190);
+  g.font = '48px VT323'; g.fillStyle = C.muted; g.fillText(`${s.i + 1} / ${s.n}`, W - 190, 180);
   const p = back(lt / 0.55);
-  const x = 90; const y = 400; const w = W - 180; const h = 1180;
+  const x = 90; const y = 250; const w = W - 180; const h = 920;
   g.save(); g.translate(W / 2, y + h / 2); g.rotate((1 - p) * -0.12); g.scale(0.85 + 0.15 * p, 0.85 + 0.15 * p); g.translate(-W / 2, -(y + h / 2));
   g.globalAlpha = clamp(lt / 0.25);
   g.fillStyle = C.ink; rr(g, x + 16, y + 16, w, h, 36); g.fill();
   g.fillStyle = '#fff'; rr(g, x, y, w, h, 36); g.fill(); g.lineWidth = 6; g.strokeStyle = C.ink; g.stroke();
-  pill(g, c.title, x + 50, y + 50, ROLE_COLOR[c.role] || C.ink, 84);
-  g.font = '56px VT323'; g.fillStyle = C.muted; g.fillText('wallet ' + short(c.address), x + 55, y + 230);
-  let ty = y + 330;
+  pill(g, c.title, x + 50, y + 46, ROLE_COLOR[c.role] || C.ink, 76);
+  g.font = '52px VT323'; g.fillStyle = C.muted; g.fillText('wallet ' + short(c.address), x + 55, y + 205);
+  let ty = y + 290;
   if (st.pnl != null && (st.buyUsd || st.sellUsd)) {
     const k = ease((lt - 0.4) / 1.0);
-    g.font = '150px "Bagel Fat One"'; g.fillStyle = st.pnl >= 0 ? C.green : C.red;
-    g.fillText((st.pnl >= 0 ? '+' : '') + usd(st.pnl * k), x + 50, ty + 110);
-    ty += 190;
+    g.font = '130px "Bagel Fat One"'; g.fillStyle = st.pnl >= 0 ? C.green : C.red;
+    g.fillText((st.pnl >= 0 ? '+' : '') + usd(st.pnl * k), x + 50, ty + 100);
+    ty += 170;
   }
-  g.globalAlpha = clamp((lt - 0.6) / 0.4);
-  g.font = '500 54px "Space Grotesk"'; g.fillStyle = C.ink;
-  wrap(g, c.line, w - 110).slice(0, 6).forEach((l, i) => g.fillText(l, x + 55, ty + 40 + i * 74));
+  // facts row first, so the text knows where to stop
   const facts = [];
   const wl = c.wallet;
   if (wl?.firstSeen && wl.firstSeenExact) {
@@ -193,14 +190,19 @@ function drawCast(g, s, lt, ep) {
   }
   if (wl?.funder) facts.push('funded by ' + short(wl.funder));
   if (c.linked) facts.push('linked to the cast');
-  let fx = x + 55; const fy = y + h - 130;
-  g.font = '40px "Space Grotesk"';
+  const fy = y + h - 110;
+  g.globalAlpha = clamp((lt - 0.6) / 0.4);
+  g.font = '500 48px "Space Grotesk"'; g.fillStyle = C.ink;
+  const room = Math.max(1, Math.floor(((facts.length ? fy - 30 : y + h - 40) - (ty + 40)) / 64) + 1);
+  wrap(g, c.line, w - 110).slice(0, room).forEach((l, i) => g.fillText(l, x + 55, ty + 40 + i * 64));
+  let fx = x + 55;
+  g.font = '38px "Space Grotesk"';
   for (const f of facts) {
     const fw = g.measureText(f).width + 44;
     if (fx + fw > x + w - 40) break;
     const dark = f === 'linked to the cast';
-    g.fillStyle = dark ? C.ink : C.paper; rr(g, fx, fy, fw, 66, 33); g.fill(); g.lineWidth = 3; g.strokeStyle = C.ink; g.stroke();
-    g.fillStyle = dark ? '#fff' : C.ink; g.fillText(f, fx + 22, fy + 46); fx += fw + 14;
+    g.fillStyle = dark ? C.ink : C.paper; rr(g, fx, fy, fw, 62, 31); g.fill(); g.lineWidth = 3; g.strokeStyle = C.ink; g.stroke();
+    g.fillStyle = dark ? '#fff' : C.ink; g.fillText(f, fx + 22, fy + 44); fx += fw + 14;
   }
   g.restore(); g.globalAlpha = 1;
 }
@@ -210,26 +212,26 @@ function drawTwist(g, s, lt) {
   const flick = lt < 0.5 && Math.floor(lt * 20) % 2 === 0;
   if (!flick) {
     const k = back(lt / 0.6);
-    g.save(); g.translate(W / 2, 640); g.scale(k, k); g.textAlign = 'center';
-    stroked(g, 'plot', 0, -60, 200, C.pink, false); stroked(g, 'twist', 0, 170, 200, C.pink, false);
+    g.save(); g.translate(W / 2, 400); g.scale(k, k); g.textAlign = 'center';
+    stroked(g, 'plot', 0, -50, 180, C.pink, false); stroked(g, 'twist', 0, 150, 180, C.pink, false);
     g.restore(); g.textAlign = 'left';
   }
   const text = s.b.text.replace(/^plot twist:\s*/i, '');
   const shown = Math.floor(text.length * clamp((lt - 0.8) / 1.8));
-  g.font = '600 58px "Space Grotesk"'; g.fillStyle = '#fff';
-  wrap(g, text.slice(0, shown), W - 200).slice(0, 8).forEach((l, i) => g.fillText(l, 100, 1060 + i * 84));
+  g.font = '600 54px "Space Grotesk"'; g.fillStyle = '#fff';
+  wrap(g, text.slice(0, shown), W - 200).slice(0, 6).forEach((l, i) => g.fillText(l, 100, 760 + i * 78));
 }
 
 function drawOutro(g, s, lt) {
   const k = back(lt / 0.6);
-  g.save(); g.translate(W / 2, 760); g.scale(k, k); g.textAlign = 'center';
-  stroked(g, 'who really', 0, -150, 130, C.pink); stroked(g, 'made money', 0, 15, 130, C.pink); stroked(g, 'on your coin?', 0, 180, 130, C.pink);
+  g.save(); g.translate(W / 2, 480); g.scale(k, k); g.textAlign = 'center';
+  stroked(g, 'who really', 0, -140, 120, C.pink); stroked(g, 'made money', 0, 10, 120, C.pink); stroked(g, 'on your coin?', 0, 160, 120, C.pink);
   g.restore();
   g.globalAlpha = clamp((lt - 0.6) / 0.5);
   g.textAlign = 'center';
-  g.fillStyle = C.ink; rr(g, 160, 1180, W - 320, 150, 40); g.fill();
-  g.font = '64px "Bagel Fat One"'; g.fillStyle = '#fff'; g.fillText('luminarago.xyz/drama', W / 2, 1278);
-  g.font = '500 44px "Space Grotesk"'; g.fillStyle = C.ink; g.fillText('paste any Solana token', W / 2, 1440);
+  g.fillStyle = C.ink; rr(g, 160, 790, W - 320, 140, 40); g.fill();
+  g.font = '62px "Bagel Fat One"'; g.fillStyle = '#fff'; g.fillText('luminarago.xyz/drama', W / 2, 882);
+  g.font = '500 44px "Space Grotesk"'; g.fillStyle = C.ink; g.fillText('paste any Solana token', W / 2, 1020);
   g.textAlign = 'left'; g.globalAlpha = 1;
 }
 

@@ -12,6 +12,7 @@ let ctx = null; let master = null; let dest = null;
 let src = null; let srcGain = null;
 let current = Number(localStorage.getItem('td-track') || 0) % TRACKS.length;
 let playing = false;
+let startedAt = 0; let trackLen = 0;
 let endsAt = null; // audio-clock time the video music fades out, if any
 const buffers = new Map();
 const listeners = new Set();
@@ -69,6 +70,7 @@ export async function play({ length = null } = {}) {
   s.connect(gn); gn.connect(master); s.start();
   if (length) s.stop(t + length + 0.05);
   s.onended = () => { if (src === s) { src = null; playing = false; endsAt = null; emit(); } };
+  startedAt = t; trackLen = buf.duration;
   src = s; srcGain = gn; playing = true; endsAt = length ? t + length : null; emit();
   return c.state === 'running';
 }
@@ -83,3 +85,9 @@ export async function setTrack(i, { keepPlaying = true } = {}) {
 
 // Audio track for MediaRecorder: whatever the page plays is also recorded.
 export function recordTrack() { audio(); return dest.stream.getAudioTracks()[0] || null; }
+
+// Where the current track is, in seconds, for the player's progress bar.
+export function progress() {
+  if (!playing || !ctx || !trackLen) return { t: 0, dur: trackLen || 45 };
+  return { t: (ctx.currentTime - startedAt) % trackLen, dur: trackLen };
+}

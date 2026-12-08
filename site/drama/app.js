@@ -1,6 +1,6 @@
-import { playEpisode, recordEpisode } from './video.js?v=3';
-import * as music from './music.js?v=3';
-import { setupDesk } from './desk.js?v=3';
+import { playEpisode, recordEpisode } from './video.js?v=4';
+import * as music from './music.js?v=4';
+import { setupDesk } from './desk.js?v=4';
 
 const $ = (id) => document.getElementById(id);
 const API = new URL('api/', location.href).href;
