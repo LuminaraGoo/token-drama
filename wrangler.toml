@@ -1,0 +1,9 @@
+# Cloudflare Pages config for luminarago.xyz (secrets stay in the dashboard, never here)
+name = "luminarago"
+pages_build_output_dir = "deploy/public"
+compatibility_date = "2024-09-23"
+
+# today's episodes, for "drama of the day"
+[[kv_namespaces]]
+binding = "DRAMA"
+id = "2e282f666d1943bd8ebbf7a66ea57cfa"

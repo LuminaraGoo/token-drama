@@ -1,7 +1,7 @@
-import { playEpisode, recordEpisode } from './video.js?v=10';
-import * as music from './music.js?v=10';
-import { setupDesk } from './desk.js?v=10';
-import { episodePicture } from './card.js?v=10';
+import { playEpisode, recordEpisode } from './video.js?v=11';
+import * as music from './music.js?v=11';
+import { setupDesk } from './desk.js?v=11';
+import { episodePicture } from './card.js?v=11';
 
 const $ = (id) => document.getElementById(id);
 const API = new URL('api/', location.href).href;
@@ -330,6 +330,31 @@ async function loadHot() {
   } catch { /* the hot list is optional */ }
 }
 
+// drama of the day: the juiciest episode anyone (or the site itself) rolled today
+async function loadDaily() {
+  try {
+    const res = await fetch(API + 'daily');
+    const d = await res.json();
+    if (!res.ok || !d.top) return;
+    const t = d.top;
+    const when = d.day === new Date().toISOString().slice(0, 10) ? 'today' : 'yesterday';
+    $('daily').innerHTML = `<div class="daily-card" data-mint="${esc(t.mint)}" role="button" tabindex="0">
+      <span class="daily-tag">✦ drama of the day · ${when}</span>
+      <div class="daily-main">
+        ${t.img ? `<img src="${esc(t.img)}" alt="" loading="lazy">` : '<span class="ph"></span>'}
+        <div><b>${esc(t.title)}</b>${t.twist ? `<p>“${esc(t.twist)}”${t.kind === 'data' ? ' <span class="src">from the numbers</span>' : ''}</p>` : ''}</div>
+      </div>
+      <span class="daily-go">watch the episode →</span>
+    </div>${d.more?.length ? `<p class="daily-more">also ${when}: ${d.more.map((m) => `<button class="chip" data-mint="${esc(m.mint)}" type="button">${esc(m.sym)}</button>`).join(' ')}</p>` : ''}`;
+    $('daily').hidden = false;
+  } catch { /* optional */ }
+}
+$('daily').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-mint]'); if (!b) return;
+  $('token').value = b.dataset.mint; roll(b.dataset.mint);
+});
+$('daily').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.closest('[data-mint]')?.click(); });
+
 $('hot').addEventListener('click', (e) => {
   const b = e.target.closest('[data-mint]'); if (!b) return;
   $('token').value = b.dataset.mint; roll(b.dataset.mint);
@@ -350,5 +375,6 @@ window.addEventListener('resize', () => { if (!$('episode').hidden && lastEp) dr
 
 setupDesk();
 loadHot();
+loadDaily();
 const fromUrl = new URLSearchParams(location.search).get('t');
 if (fromUrl) { $('token').value = fromUrl; roll(fromUrl); }

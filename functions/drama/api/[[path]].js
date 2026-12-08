@@ -14,7 +14,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
     res = new Response(img.bytes || null, { status: img.status, headers: img.headers || {} });
   } else {
     // 44 of Cloudflare's 50 outgoing requests per visit go to the episode, the rest to the cache
-    const { status, body } = await handleApi(request.url, { SUBREQUEST_BUDGET: 44, ...env });
+    const { status, body } = await handleApi(request.url, { SUBREQUEST_BUDGET: 44, ...env }, { waitUntil });
     res = new Response(JSON.stringify(body), {
       status,
       headers: { 'content-type': 'application/json', 'cache-control': status === 200 ? 'public, max-age=600' : 'no-store' },

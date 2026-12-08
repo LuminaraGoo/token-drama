@@ -244,3 +244,17 @@ footer { display: flex; flex-direction: column; gap: 4px; text-align: center; fo
   .ep-title-row { flex-direction: column; align-items: flex-start; }
   #ep-img { width: 64px; height: 64px; }
 }
+
+/* drama of the day */
+.daily { margin: 0 0 22px; }
+.daily-card { display: block; background: var(--ink); color: #fff; border: 2px solid var(--ink); border-radius: 18px; padding: 14px 18px 14px; box-shadow: 4px 4px 0 var(--pink); cursor: pointer; transition: transform .12s; }
+.daily-card:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--pink); }
+.daily-tag { font: 22px/1 'VT323', monospace; color: var(--pink-2); }
+.daily-main { display: flex; gap: 14px; align-items: center; margin: 10px 0 8px; }
+.daily-main img, .daily-main .ph { width: 58px; height: 58px; border-radius: 50%; border: 2px solid var(--pink); object-fit: cover; background: var(--pink-2); flex: none; }
+.daily-main b { font-family: 'Bagel Fat One', cursive; font-weight: 400; font-size: 26px; color: var(--pink); }
+.daily-main p { margin: 4px 0 0; font-size: 15px; line-height: 1.35; }
+.daily-main .src { font-size: 11px; opacity: .7; border: 1px solid currentColor; border-radius: 99px; padding: 0 7px; white-space: nowrap; }
+.daily-go { font-weight: 700; color: var(--pink-2); font-size: 14px; }
+.daily-more { margin: 10px 0 0; font: 20px 'VT323', monospace; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.daily-more .chip { padding: 4px 12px; font: 700 13px 'Space Grotesk', sans-serif; }

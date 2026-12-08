@@ -136,3 +136,14 @@ test('data twist only when the chain gave none, and only if the numbers say so',
   assert.equal(withLink.beats.filter((b) => b.twist).length, 1);
   assert.equal(withLink.beats.find((b) => b.twist).kind, undefined);
 });
+
+test('drama score: chain twists beat number twists, big rides add up', async () => {
+  const { dramaScore, summary } = await import('../lib/daily.mjs');
+  const base = { token: { address: 'M', symbol: 'T' }, title: 't', beats: [], links: [], price: null, crowd: null, holders: null };
+  const chain = { ...base, links: [{ why: 'bundle' }], beats: [{ twist: true, text: 'plot twist: x' }] };
+  const data = { ...base, beats: [{ twist: true, kind: 'data', text: 'plot twist: y' }], price: { start: 1, ath: 20, now: 2 } };
+  assert.equal(dramaScore(chain), 50);
+  assert.equal(dramaScore(data), 15 + 10 + 10);
+  assert.equal(summary(data).twist, 'y');
+  assert.equal(summary(data).kind, 'data');
+});
