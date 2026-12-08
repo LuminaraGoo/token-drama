@@ -1,0 +1,80 @@
+// Offline tests: fixtures follow the response examples in the CoinGecko API docs.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { normTrader, normHolder, castFrom, pricePath, holdersPath, storyline } from '../lib/story.mjs';
+import { findFunding, linkWallets } from '../lib/solana.mjs';
+
+const trader = (o) => normTrader({
+  address: o.a, label: o.label ?? null, realized_pnl_usd: String(o.r ?? 0), unrealized_pnl_usd: o.u == null ? null : String(o.u),
+  total_buy_usd: String(o.buy ?? 0), total_sell_usd: String(o.sell ?? 0), total_buy_count: o.bc ?? 1, total_sell_count: o.sc ?? 0,
+  total_buy_token_amount: String(o.bt ?? 100), total_sell_token_amount: String(o.st ?? 0), token_balance: o.bal == null ? null : String(o.bal),
+  average_buy_price_usd: o.ab == null ? null : String(o.ab), average_sell_price_usd: o.as == null ? null : String(o.as),
+});
+
+const price = pricePath([[100, 1, 1.2, 0.9, 1.1, 0], [200, 1.1, 10, 1, 9, 0], [300, 9, 9.5, 2, 2.5, 0]]);
+
+test('pricePath finds the peak and the low after it, in any candle order', () => {
+  const p = pricePath([[300, 9, 9.5, 2, 2.5, 0], [100, 1, 1.2, 0.9, 1.1, 0], [200, 1.1, 10, 1, 9, 0]]);
+  assert.equal(p.start, 1); assert.equal(p.ath, 10); assert.equal(p.athAt, 200);
+  assert.equal(p.lowAfterAth, 1); assert.equal(p.now, 2.5);
+});
+
+test('cast: one wallet per role, bots and pools handled', () => {
+  const traders = [
+    trader({ a: 'WIN', r: 50000, buy: 1000, sell: 51000, ab: 0.5, as: 8, bt: 2000, st: 2000 }),
+    trader({ a: 'LOSE', r: -9000, buy: 12000, sell: 3000, ab: 9, as: 3, bt: 1300, st: 1000, bal: 300 }),
+    trader({ a: 'BOT', r: 2000, bc: 5000, sc: 6000 }),
+    trader({ a: 'HODL', u: 4000, buy: 3000, bt: 3000, st: 0, bal: 3000, bc: 3 }),
+    trader({ a: 'PAPER', r: 100, buy: 100, sell: 200, ab: 1, as: 2, bt: 100, st: 100 }),
+    trader({ a: 'POOL', label: 'Raydium Vault', r: 999999 }),
+  ];
+  const holders = [normHolder({ rank: 1, address: 'BIGPOOL', label: 'Pump.fun AMM', percentage: '30' }), normHolder({ rank: 2, address: 'WHALE', label: 'Wallet 2', percentage: '8.5', value: '120000' })];
+  const cast = castFrom({ traders, holders, dev: { address: 'DEV', holdingPct: '2.5' }, price, symbol: 'TEST' });
+  const roles = Object.fromEntries(cast.map((c) => [c.role, c.address]));
+  assert.equal(roles.dev, 'DEV');
+  assert.equal(roles.winner, 'WIN');
+  assert.equal(roles.bagholder, 'LOSE');
+  assert.equal(roles.whale, 'WHALE');
+  assert.equal(roles.bot, 'BOT');
+  assert.equal(roles.diamond, 'HODL');
+  assert.equal(roles.paper, 'PAPER');
+  assert.ok(!cast.some((c) => c.address === 'POOL' || c.address === 'BIGPOOL'));
+  assert.equal(new Set(cast.map((c) => c.address)).size, cast.length);
+  assert.match(cast.find((c) => c.role === 'paper').line, /peak was \$10\.00/);
+});
+
+test('storyline titles follow the price path', () => {
+  assert.match(storyline({ symbol: 'X', price, cast: [] }).title, /rise and fall/);
+  const top = pricePath([[1, 1, 2, 1, 2, 0], [2, 2, 3, 2, 2.9, 0]]);
+  assert.match(storyline({ symbol: 'X', price: top, cast: [] }).title, /still at the top/);
+});
+
+test('holders: drop from the peak becomes a beat', () => {
+  const h = holdersPath([['2026-11-01T00:00:00Z', 100], ['2026-11-05T00:00:00Z', 900], ['2026-11-09T00:00:00Z', 450]]);
+  assert.equal(h.peak, 900); assert.equal(h.now, 450);
+  const { beats } = storyline({ symbol: 'X', price, holders: h, cast: [] });
+  assert.ok(beats.some((b) => /holders peaked at 900/.test(b.text) && /-50%/.test(b.text)));
+});
+
+test('funding: finds the first SOL in, including inner instructions', () => {
+  const tx = { transaction: { message: { instructions: [] } }, meta: { innerInstructions: [{ instructions: [
+    { program: 'system', parsed: { type: 'transfer', info: { source: 'FUNDER', destination: 'ME', lamports: 5e8 } } },
+  ] }] } };
+  assert.deepEqual(findFunding(tx, 'ME'), { source: 'FUNDER', lamports: 5e8 });
+  assert.equal(findFunding(tx, 'SOMEONE'), null);
+});
+
+test('links: shared funder and direct funding', () => {
+  const links = linkWallets([
+    { address: 'A', funder: 'F' }, { address: 'B', funder: 'F' }, { address: 'C', funder: 'A' }, { address: 'D', funder: null },
+  ]);
+  assert.ok(links.some((l) => l.why === 'same funder' && l.a === 'A' && l.b === 'B'));
+  assert.ok(links.some((l) => l.why === 'funded' && l.a === 'A' && l.b === 'C'));
+  assert.equal(links.length, 2);
+});
+
+test('plot twist names the roles', () => {
+  const cast = [{ role: 'dev', title: 'the dev', address: 'A' }, { role: 'winner', title: 'main character', address: 'B' }];
+  const { beats } = storyline({ symbol: 'X', price, cast, links: [{ a: 'A', b: 'B', why: 'same funder', via: 'FFFFFFFFFF' }] });
+  assert.match(beats.at(-1).text, /the dev and main character were funded by the same wallet/);
+});

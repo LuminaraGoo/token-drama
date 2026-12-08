@@ -1,0 +1,151 @@
+const $ = (id) => document.getElementById(id);
+const API = new URL('api/', location.href).href;
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const short = (a) => (a ? a.slice(0, 4) + '…' + a.slice(-4) : '');
+function usd(n) {
+  if (n == null || Number.isNaN(n)) return '?';
+  const a = Math.abs(n);
+  const s = a >= 1e9 ? (a / 1e9).toFixed(2) + 'B' : a >= 1e6 ? (a / 1e6).toFixed(2) + 'M' : a >= 1e3 ? (a / 1e3).toFixed(1) + 'K' : a >= 1 ? a.toFixed(2) : a === 0 ? '0' : a.toPrecision(2);
+  return (n < 0 ? '-$' : '$') + s;
+}
+const signed = (n) => (n > 0 ? '+' : '') + usd(n);
+const ago = (iso) => {
+  const d = (Date.now() - Date.parse(iso)) / 864e5;
+  return d < 1 ? 'today' : d < 60 ? `${Math.floor(d)}d old` : d < 730 ? `${Math.floor(d / 30)}mo old` : `${(d / 365).toFixed(1)}y old`;
+};
+
+function status(msg, err) { $('status').textContent = msg; $('status').className = err ? 'err' : ''; }
+
+const LOADING = ['calling the cast…', 'reading wallets on Solana…', 'asking CoinGecko who sold…', 'checking who funded who…'];
+
+async function roll(mint) {
+  mint = mint.trim();
+  if (!mint) return status('paste a token address first', true);
+  $('go').disabled = true;
+  let i = 0; status(LOADING[0]);
+  const tick = setInterval(() => status(LOADING[++i % LOADING.length]), 1800);
+  try {
+    const res = await fetch(API + 'episode?token=' + encodeURIComponent(mint));
+    const ep = await res.json();
+    if (!res.ok) throw new Error(ep.error || 'something broke');
+    render(ep); status('');
+    history.replaceState(null, '', '?t=' + mint);
+  } catch (e) { status(e.message, true); }
+  finally { clearInterval(tick); $('go').disabled = false; }
+}
+
+let lastEp = null;
+function render(ep) {
+  lastEp = ep;
+  const t = ep.token;
+  $('ep-file').textContent = `${(t.symbol || 'token').toLowerCase().replace(/[^a-z0-9]/g, '')}_episode.mp4`;
+  $('ep-img').src = t.image || ''; $('ep-img').style.visibility = t.image ? 'visible' : 'hidden';
+  $('ep-kicker').textContent = `${t.name} · ${t.createdAt ? 'first pool ' + ago(t.createdAt) : ''}`;
+  $('ep-title').textContent = ep.title;
+  $('ep-meta').textContent = [
+    t.priceUsd != null && `price ${usd(t.priceUsd)}`,
+    t.fdvUsd && `fdv ${usd(t.fdvUsd)}`,
+    t.holderCount != null && `${t.holderCount.toLocaleString('en-US')} holders`,
+    t.top10Pct != null && `top 10 hold ${t.top10Pct.toFixed(0)}%`,
+  ].filter(Boolean).join(' · ');
+
+  if (ep.locked.length) {
+    $('locked').hidden = false;
+    $('locked').textContent = `coming soon on this page: ${ep.locked.join(', ')} (CoinGecko Analyst data). what you see now is public data only.`;
+  } else $('locked').hidden = true;
+
+  $('beats').innerHTML = ep.beats.map((b) => `<li class="${b.twist ? 'twist' : ''}">${esc(b.text)}</li>`).join('');
+
+  $('cast').innerHTML = ep.cast.map((c) => {
+    const s = c.stats || {};
+    const w = c.wallet;
+    const facts = [];
+    if (w?.firstSeen && w.firstSeenExact) facts.push(`wallet ${ago(w.firstSeen).replace(' old', '')} old`);
+    if (w?.txCount) facts.push(w.txCountCapped ? `very busy: ${w.txCount.toLocaleString('en-US')}+ txs` : `${w.txCount.toLocaleString('en-US')} txs ever`);
+    if (w?.funder) facts.push(`funded by ${short(w.funder)}`);
+    if (c.label) facts.push(c.label);
+    const pnl = s.pnl != null && (s.buyUsd || s.sellUsd) ? `<div class="pnl ${s.pnl >= 0 ? 'up' : 'down'}">${signed(s.pnl)}</div>` : '';
+    return `<article class="card" data-role="${esc(c.role)}">
+      <span class="role">${esc(c.title)}</span>
+      <div class="addr"><span>${esc(short(c.address))}</span><a href="https://solscan.io/account/${esc(c.address)}" target="_blank" rel="noopener">solscan ↗</a></div>
+      ${pnl}
+      <p class="line">${esc(c.line)}</p>
+      <div class="facts">${facts.map((f) => `<span class="fact">${esc(f)}</span>`).join('')}${c.linked ? '<span class="fact link">linked to the cast</span>' : ''}</div>
+    </article>`;
+  }).join('');
+  const noCast = ep.cast.length < 2;
+  $('no-cast').hidden = !noCast;
+  if (noCast) $('no-cast').textContent = ep.locked.includes('top traders')
+    ? 'the full cast (winners, bagholders, bots, whales) arrives with CoinGecko Analyst data.'
+    : 'CoinGecko has no trader data for this token yet. top traders cover tokens created after Sept 2023, and not stablecoins or wSOL.';
+
+  $('episode').hidden = false;
+  drawChart(ep);
+  $('episode').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function drawChart(ep) {
+  const cv = $('chart');
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth; const H = 260;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext('2d'); g.scale(dpr, dpr); g.clearRect(0, 0, W, H);
+  const cs = ep.price?.candles;
+  if (!cs?.length) { g.font = '16px Space Grotesk'; g.fillStyle = '#7a5f88'; g.fillText('no price history for this token', 12, H / 2); return; }
+  const pad = { l: 8, r: 8, t: 18, b: 24 };
+  const t0 = cs[0][0]; const t1 = cs[cs.length - 1][0];
+  const x = (t) => pad.l + ((t - t0) / Math.max(1, t1 - t0)) * (W - pad.l - pad.r);
+  const lo = Math.min(...cs.map((c) => c[3])); const hi = Math.max(...cs.map((c) => c[2]));
+  const logScale = hi / Math.max(lo, 1e-18) > 20;
+  const f = logScale ? Math.log : (v) => v;
+  const y = (v) => pad.t + (1 - (f(v) - f(lo)) / Math.max(1e-12, f(hi) - f(lo))) * (H - pad.t - pad.b);
+
+  const h = ep.holders?.series?.filter(([t]) => t >= t0 - 86400);
+  if (h?.length > 1) {
+    const hmin = Math.min(...h.map((p) => p[1])); const hmax = Math.max(...h.map((p) => p[1]));
+    const hy = (v) => pad.t + (1 - (v - hmin) / Math.max(1, hmax - hmin)) * (H - pad.t - pad.b);
+    g.strokeStyle = '#b79cff'; g.lineWidth = 2.5; g.setLineDash([6, 5]); g.beginPath();
+    h.forEach(([t, v], i) => (i ? g.lineTo(x(Math.max(t, t0)), hy(v)) : g.moveTo(x(Math.max(t, t0)), hy(v)))); g.stroke(); g.setLineDash([]);
+  }
+
+  const grad = g.createLinearGradient(0, pad.t, 0, H - pad.b);
+  grad.addColorStop(0, 'rgba(255,95,176,.35)'); grad.addColorStop(1, 'rgba(255,95,176,0)');
+  g.beginPath(); cs.forEach((c, i) => (i ? g.lineTo(x(c[0]), y(c[4])) : g.moveTo(x(c[0]), y(c[4]))));
+  g.lineTo(x(t1), H - pad.b); g.lineTo(x(t0), H - pad.b); g.closePath(); g.fillStyle = grad; g.fill();
+  g.beginPath(); cs.forEach((c, i) => (i ? g.lineTo(x(c[0]), y(c[4])) : g.moveTo(x(c[0]), y(c[4]))));
+  g.strokeStyle = '#ff5fb0'; g.lineWidth = 3; g.lineJoin = 'round'; g.stroke();
+
+  const p = ep.price;
+  g.fillStyle = '#2a1238'; g.font = '700 13px Space Grotesk';
+  const px = x(p.athAt); const py = y(p.ath);
+  g.beginPath(); g.arc(px, py, 6, 0, Math.PI * 2); g.fill();
+  const label = 'peak ' + usd(p.ath);
+  g.fillText(label, Math.min(Math.max(px - g.measureText(label).width / 2, 4), W - g.measureText(label).width - 4), Math.max(py - 9, 12));
+
+  g.fillStyle = '#7a5f88'; g.font = '12px Space Grotesk';
+  const d = (s) => new Date(s * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  g.fillText(d(t0), pad.l, H - 6);
+  const end = d(t1); g.fillText(end, W - pad.r - g.measureText(end).width, H - 6);
+}
+
+async function loadHot() {
+  try {
+    const res = await fetch(API + 'hot');
+    const list = await res.json();
+    if (!res.ok || !Array.isArray(list)) return;
+    $('hot').innerHTML = list.map((t) => `<button class="chip" data-mint="${esc(t.address)}" type="button">
+      ${t.image ? `<img src="${esc(t.image)}" alt="" loading="lazy">` : '<span class="ph"></span>'}${esc(t.symbol)}
+      <small class="${t.change24h >= 0 ? 'up' : 'down'}">${t.change24h >= 0 ? '+' : ''}${t.change24h.toFixed(0)}%</small></button>`).join('');
+  } catch { /* the hot list is optional */ }
+}
+
+$('hot').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-mint]'); if (!b) return;
+  $('token').value = b.dataset.mint; roll(b.dataset.mint);
+});
+$('form').addEventListener('submit', (e) => { e.preventDefault(); roll($('token').value); });
+window.addEventListener('resize', () => { if (!$('episode').hidden && lastEp) drawChart(lastEp); });
+
+loadHot();
+const fromUrl = new URLSearchParams(location.search).get('t');
+if (fromUrl) { $('token').value = fromUrl; roll(fromUrl); }

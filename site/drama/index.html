@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Token Drama</title>
+<meta name="description" content="Paste any Solana token. See who really made money on it: the cast, the plot, the twist. Data by CoinGecko API.">
+<meta property="og:title" content="Token Drama by Luminara">
+<meta property="og:description" content="Who really made money on your coin? The cast, the plot and the twist of any Solana token.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Space+Grotesk:wght@400;500;700&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="sky" aria-hidden="true"></div>
+<main>
+  <header class="hero">
+    <div class="win">
+      <div class="win-bar"><span>tokendrama.exe</span><span class="dots"><i></i><i></i><i></i></span></div>
+      <div class="win-body">
+        <p class="kicker">a reality show starring solana wallets</p>
+        <h1>token<br>drama</h1>
+        <p class="sub">paste any Solana token. see who <b>really</b> made money on it, who bought the top, and who's secretly the same person.</p>
+        <form id="form" autocomplete="off">
+          <input id="token" placeholder="token address (mint)" spellcheck="false" aria-label="Solana token address">
+          <button type="submit" id="go">roll the episode</button>
+        </form>
+        <p id="status" role="status"></p>
+      </div>
+    </div>
+    <div class="hot">
+      <p class="hot-title">♡ trending on solana right now</p>
+      <div id="hot" class="chips"></div>
+    </div>
+  </header>
+
+  <section id="episode" hidden>
+    <div class="ep-head win">
+      <div class="win-bar"><span id="ep-file">episode.mp4</span><span class="dots"><i></i><i></i><i></i></span></div>
+      <div class="win-body ep-title-row">
+        <img id="ep-img" alt="">
+        <div>
+          <p class="kicker" id="ep-kicker"></p>
+          <h2 id="ep-title"></h2>
+          <p class="meta" id="ep-meta"></p>
+        </div>
+      </div>
+    </div>
+
+    <div id="locked" class="note" hidden></div>
+
+    <div class="win">
+      <div class="win-bar"><span>the plot</span><span class="dots"><i></i><i></i><i></i></span></div>
+      <div class="win-body">
+        <canvas id="chart" height="260"></canvas>
+        <div class="legend"><span class="lg price">price</span><span class="lg holders">holders</span><span class="lg cast">cast moments</span></div>
+        <ol id="beats" class="beats"></ol>
+      </div>
+    </div>
+
+    <h3 class="section">the cast</h3>
+    <div id="cast" class="cast"></div>
+    <p id="no-cast" class="note" hidden></p>
+
+    <p class="fine">every number comes from CoinGecko onchain data and the Solana blockchain at the time of the episode. wallets are addresses, not people we know. this is a story about what happened, not advice on what to buy.</p>
+  </section>
+
+  <footer>
+    <span>data by <a href="https://www.coingecko.com/en/api?utm_source=tokendrama&utm_medium=referral" target="_blank" rel="noopener">CoinGecko API</a> · wallets read from Solana</span>
+    <span>made by <a href="https://x.com/LuminaraGo" target="_blank" rel="noopener">@LuminaraGo</a> for the Long Tail hackathon · not financial advice</span>
+  </footer>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
