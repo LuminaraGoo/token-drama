@@ -165,4 +165,11 @@ test('wallet season: one token per role, persona from the totals', async () => {
   assert.equal(roles.free, 'FREE'); assert.equal(roles.diamond, 'HODL');
   assert.equal(s.persona, 'main character energy');
   assert.equal(s.wins, 3); assert.equal(s.losses, 1);
+  // selling below your own price only counts as paper hands at a loss
+  const p = walletSeason([t({ a: 'PAPER', r: 500, buy: 100, sell: 600, ab: 1, as: 0.5, bt: 100, st: 100, sc: 1 })]);
+  assert.ok(!p.roles.some((r) => r.role === 'paper'));
+  // a best episode with no DEX buy says so, not "put in $0"
+  assert.match(s.roles.find((r) => r.role === 'winner').line, /put in \$100/);
+  const free = walletSeason([t({ a: 'X', r: 900, buy: 0, sell: 900, bc: 0, sc: 1 })]);
+  assert.match(free.roles[0].line, /no DEX buy on record/);
 });
