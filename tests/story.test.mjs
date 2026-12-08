@@ -147,3 +147,22 @@ test('drama score: chain twists beat number twists, big rides add up', async () 
   assert.equal(summary(data).twist, 'y');
   assert.equal(summary(data).kind, 'data');
 });
+
+test('wallet season: one token per role, persona from the totals', async () => {
+  const { normWalletToken, walletSeason } = await import('../lib/story.mjs');
+  const t = (o) => normWalletToken({ address: o.a, symbol: o.a, realized_pnl_usd: String(o.r ?? 0), unrealized_pnl_usd: o.u == null ? null : String(o.u),
+    total_buy_usd: String(o.buy ?? 0), total_sell_usd: String(o.sell ?? 0), total_buy_count: o.bc ?? 1, total_sell_count: o.sc ?? 0,
+    total_buy_token_amount: String(o.bt ?? 100), total_sell_token_amount: String(o.st ?? 0),
+    average_buy_price_usd: o.ab == null ? null : String(o.ab), average_sell_price_usd: o.as == null ? null : String(o.as) });
+  const s = walletSeason([
+    t({ a: 'WIN', r: 5000, buy: 100, sell: 5100, sc: 2 }),
+    t({ a: 'LOSS', r: -900, buy: 1000, sell: 100, sc: 1 }),
+    t({ a: 'FREE', r: 300, buy: 0, sell: 300, bc: 0, sc: 1 }),
+    t({ a: 'HODL', u: 50, buy: 200, bc: 2, sc: 0 }),
+  ]);
+  const roles = Object.fromEntries(s.roles.map((r) => [r.role, r.mint]));
+  assert.equal(roles.winner, 'WIN'); assert.equal(roles.bagholder, 'LOSS');
+  assert.equal(roles.free, 'FREE'); assert.equal(roles.diamond, 'HODL');
+  assert.equal(s.persona, 'main character energy');
+  assert.equal(s.wins, 3); assert.equal(s.losses, 1);
+});

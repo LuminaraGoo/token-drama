@@ -1,11 +1,12 @@
-import { playEpisode, recordEpisode } from './video.js?v=11';
-import * as music from './music.js?v=11';
-import { setupDesk } from './desk.js?v=11';
-import { episodePicture } from './card.js?v=11';
+import { playEpisode, recordEpisode } from './video.js?v=16';
+import * as music from './music.js?v=16';
+import { setupDesk } from './desk.js?v=16';
+import { episodePicture } from './card.js?v=16';
 
 const $ = (id) => document.getElementById(id);
 const API = new URL('api/', location.href).href;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || '#2a1238';
 const short = (a) => (a ? a.slice(0, 4) + '…' + a.slice(-4) : '');
 function usd(n) {
   if (n == null || Number.isNaN(n)) return '?';
@@ -25,6 +26,9 @@ const LOADING = ['calling the cast…', 'reading wallets on Solana…', 'asking 
 
 async function roll(mint) {
   mint = mint.trim();
+  // "A vs B" in the main box starts a battle
+  const pair = mint.split(/\s+(?:vs\.?|x|⚔)\s+|\s*,\s*|\s+/i).filter(Boolean);
+  if (pair.length === 2) return battle(pair[0], pair[1]);
   if (!mint) return status('paste a token address first', true);
   $('go').disabled = true;
   music.unlock(); music.preload();
@@ -34,12 +38,119 @@ async function roll(mint) {
   try {
     const res = await fetch(API + 'episode?token=' + encodeURIComponent(mint));
     const ep = await res.json();
+    // not a token: maybe it's a wallet. show its season instead
+    if (res.status === 404) { status('not a token… checking it as a wallet'); return await season(mint); }
     if (!res.ok) throw new Error(ep.error || 'something broke');
     render(ep); status('');
+    $('season').hidden = true; $('battle').hidden = true;
     history.replaceState(null, '', '?t=' + mint);
   } catch (e) { status(e.message, true); }
   finally { clearInterval(tick); $('go').disabled = false; $('loader').hidden = true; }
 }
+
+// ---------- battle: two episodes side by side ----------
+const xRun = (ep) => (ep.price?.ath && ep.price.start ? ep.price.ath / ep.price.start : null);
+const fall = (ep) => (ep.price?.ath ? (ep.price.now / ep.price.ath - 1) * 100 : null);
+const upShare = (ep) => (ep.crowd?.people ? (ep.crowd.inProfit / ep.crowd.people) * 100 : null);
+const twistScore = (ep) => {
+  const t = ep.beats.find((b) => b.twist);
+  return !t ? 0 : t.kind === 'data' ? 1 : 2;
+};
+// each row: label, value, how to show it, which side has more drama
+const ROWS = [
+  ['the pump: start to peak', xRun, (v) => `${v >= 10 ? v.toFixed(0) : v.toFixed(1)}x`, 'max'],
+  ['the fall: peak to now', fall, (v) => `${v.toFixed(0)}%`, 'min'],
+  ['bots in the top traders', (ep) => ep.crowd?.bots ?? null, (v) => String(v), 'max'],
+  ["bots' profit", (ep) => ep.crowd?.botPnl ?? null, (v) => signed(v), 'max'],
+  ['big wallets in profit', upShare, (v) => `${v.toFixed(0)}%`, 'min'],
+  ['top 10 wallets hold', (ep) => ep.token.top10Pct, (v) => `${v.toFixed(0)}%`, 'max'],
+  ['dev still holds', (ep) => ep.devHoldingPct, (v) => `${v.toFixed(1)}%`, 'max'],
+  ['plot twist', twistScore, (v) => ['none', 'in the numbers', 'on chain'][v], 'max'],
+];
+
+async function battle(a, b) {
+  if (a === b) return status('pick two different tokens', true);
+  $('go').disabled = true; $('loader').hidden = false;
+  music.unlock();
+  let i = 0; status('two shows at once… this takes a bit longer');
+  const tick = setInterval(() => status(['rolling both episodes…', 'counting the bots on both sides…', 'checking both devs…'][++i % 3]), 2200);
+  try {
+    const get = async (m) => {
+      const res = await fetch(API + 'episode?token=' + encodeURIComponent(m));
+      const ep = await res.json();
+      if (!res.ok) throw new Error(`${short(m)}: ${ep.error || 'something broke'}`);
+      return ep;
+    };
+    const [A, B] = await Promise.all([get(a), get(b)]);
+    renderBattle(A, B); status('');
+    history.replaceState(null, '', `?vs=${a},${b}`);
+  } catch (e) { status(e.message, true); }
+  finally { clearInterval(tick); $('go').disabled = false; $('loader').hidden = true; }
+}
+
+function renderBattle(A, B) {
+  const side = (ep) => `<div class="b-side">${ep.token.image ? `<img src="${esc(ep.token.image)}" alt="">` : '<span class="ph"></span>'}<b>$${esc(ep.token.symbol)}</b><small>${esc(ep.title)}</small></div>`;
+  $('b-head').innerHTML = `${side(A)}<span class="b-vs">vs</span>${side(B)}`;
+  let a = 0; let b = 0;
+  $('b-rows').innerHTML = ROWS.map(([label, get, show, more]) => {
+    const va = get(A); const vb = get(B);
+    let win = 0;
+    if (va != null && vb != null && va !== vb) win = (more === 'max' ? va > vb : va < vb) ? 1 : 2;
+    if (win === 1) a++; if (win === 2) b++;
+    const cell = (v, w) => `<span class="b-cell ${w ? 'won' : ''}">${v == null ? '—' : esc(show(v))}${w ? ' ✦' : ''}</span>`;
+    return `<div class="b-row">${cell(va, win === 1)}<span class="b-label">${esc(label)}</span>${cell(vb, win === 2)}</div>`;
+  }).join('');
+  const sa = A.token.symbol; const sb = B.token.symbol;
+  const result = a === b ? `a tie: ${a} to ${b}. both shows are a mess.` : `more drama: $${a > b ? sa : sb}, ${Math.max(a, b)} of ${ROWS.length} rounds.`;
+  $('b-result').textContent = result + ' ✦ marks the side with more drama in that round.';
+  const text = `$${sa} vs $${sb} 🎬⚔\n${result}\n\nwhich show is messier?`;
+  $('b-share').href = 'https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(location.origin + location.pathname + `?vs=${A.token.address},${B.token.address}`);
+  $('episode').hidden = true; $('season').hidden = true;
+  $('battle').hidden = false;
+  $('battle').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+$('vs-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const other = $('vs-token').value.trim();
+  if (lastEp && other) battle(lastEp.token.address, other);
+});
+
+// ---------- your season: one wallet across every Solana token it traded ----------
+async function season(addr) {
+  const res = await fetch(API + 'wallet?address=' + encodeURIComponent(addr));
+  const w = await res.json();
+  if (!res.ok) throw new Error(w.error || 'something broke');
+  renderSeason(w); status('');
+  history.replaceState(null, '', '?w=' + addr);
+}
+
+function renderSeason(w) {
+  const f = w.wallet;
+  $('s-kicker').textContent = [`wallet ${short(w.address)}`, f?.firstSeen && f.firstSeenExact && ago(f.firstSeen), f?.txCount && (f.txCountCapped ? `${f.txCount.toLocaleString('en-US')}+ txs` : `${f.txCount.toLocaleString('en-US')} txs`)].filter(Boolean).join(' · ');
+  $('s-title').textContent = w.persona;
+  $('s-meta').textContent = w.shows
+    ? `${w.shows} shows · ${w.wins} wins, ${w.losses} losses · ${w.trades.toLocaleString('en-US')} trades · net ${signed(w.net)} (${signed(w.realized)} cashed out, ${signed(w.unrealized)} on paper)`
+    : 'no shows yet';
+  $('s-roles').innerHTML = w.roles.map((r) => `<article class="card" data-role="${esc(r.role)}" data-mint="${esc(r.mint)}" tabindex="0" title="roll the ${esc(r.symbol)} episode">
+      <span class="role">${esc(r.title)}</span>
+      <div class="s-token">${r.image ? `<img src="${esc(r.image)}" alt="" loading="lazy">` : '<span class="ph"></span>'}<b>$${esc(r.symbol)}</b><small>${esc(r.name || '')}</small></div>
+      <div class="pnl ${r.stats.pnl >= 0 ? 'up' : 'down'}">${signed(r.stats.pnl)}</div>
+      <p class="line">${esc(r.line)}</p>
+      <button type="button" class="chart-btn">watch the $${esc(r.symbol)} episode →</button>
+    </article>`).join('');
+  $('s-none').hidden = w.shows > 0;
+  const brief = w.roles.slice(0, 3).map((r) => `${r.title} in $${r.symbol}`).join(', ');
+  const text = `my solana season: ${w.persona} 🎬\n${brief || 'no shows yet'}\n\nwhat's your role?`;
+  $('s-share').href = 'https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(location.origin + location.pathname + '?w=' + w.address);
+  $('episode').hidden = true; $('battle').hidden = true;
+  $('season').hidden = false;
+  $('season').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+$('s-roles').addEventListener('click', (e) => {
+  const c = e.target.closest('[data-mint]'); if (!c || e.target.closest('a')) return;
+  $('token').value = c.dataset.mint; roll(c.dataset.mint);
+});
+$('s-roles').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.closest('[data-mint]')?.click(); });
 
 let lastEp = null;
 function render(ep) {
@@ -264,7 +375,7 @@ function drawChart(ep) {
   cv.width = W * dpr; cv.height = H * dpr;
   const g = cv.getContext('2d'); g.scale(dpr, dpr); g.clearRect(0, 0, W, H);
   const cs = ep.price?.candles;
-  if (!cs?.length) { g.font = '16px Space Grotesk'; g.fillStyle = '#7a5f88'; g.fillText('no price history for this token', 12, H / 2); return; }
+  if (!cs?.length) { g.font = '16px Space Grotesk'; g.fillStyle = cssVar('--muted'); g.fillText('no price history for this token', 12, H / 2); return; }
   const pad = { l: 8, r: 8, t: 18, b: 24 };
   const t0 = cs[0][0]; const t1 = cs[cs.length - 1][0];
   const x = (t) => pad.l + ((t - t0) / Math.max(1, t1 - t0)) * (W - pad.l - pad.r);
@@ -289,7 +400,7 @@ function drawChart(ep) {
   g.strokeStyle = '#ff5fb0'; g.lineWidth = 3; g.lineJoin = 'round'; g.stroke();
 
   const p = ep.price;
-  g.fillStyle = '#2a1238'; g.font = '700 13px Space Grotesk';
+  g.fillStyle = cssVar('--ink'); g.font = '700 13px Space Grotesk';
   const px = x(p.athAt); const py = y(p.ath);
   g.beginPath(); g.arc(px, py, 6, 0, Math.PI * 2); g.fill();
   const label = 'peak ' + usd(p.ath);
@@ -312,7 +423,7 @@ function drawChart(ep) {
     }
   }
 
-  g.fillStyle = '#7a5f88'; g.font = '12px Space Grotesk';
+  g.fillStyle = cssVar('--muted'); g.font = '12px Space Grotesk';
   const long = t1 - t0 > 300 * 86400; // over ~10 months: show the year too
   const d = (s) => new Date(s * 1000).toLocaleDateString('en-GB', long ? { day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' });
   g.fillText(d(t0), pad.l, H - 6);
@@ -373,8 +484,27 @@ $('cast').addEventListener('keydown', (e) => { if (e.key === 'Enter') openCard(e
 $('form').addEventListener('submit', (e) => { e.preventDefault(); roll($('token').value); });
 window.addEventListener('resize', () => { if (!$('episode').hidden && lastEp) drawChart(lastEp); });
 
+// dark / light switch, remembered on this device
+const themeIcon = () => { $('theme').textContent = document.documentElement.dataset.theme === 'dark' ? '☀' : '☾'; };
+themeIcon();
+$('theme').addEventListener('click', () => {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem('td-theme', next); } catch { /* private mode */ }
+  themeIcon();
+  if (lastEp && !$('episode').hidden) drawChart(lastEp);
+});
+
 setupDesk();
 loadHot();
 loadDaily();
 const fromUrl = new URLSearchParams(location.search).get('t');
+const walletUrl = new URLSearchParams(location.search).get('w');
+const vsUrl = (new URLSearchParams(location.search).get('vs') || '').split(',').filter(Boolean);
 if (fromUrl) { $('token').value = fromUrl; roll(fromUrl); }
+else if (vsUrl.length === 2) { $('token').value = vsUrl.join(' vs '); battle(vsUrl[0], vsUrl[1]); }
+else if (walletUrl) {
+  $('token').value = walletUrl;
+  status('reading the season…'); $('loader').hidden = false;
+  season(walletUrl).catch((e) => status(e.message, true)).finally(() => { $('loader').hidden = true; });
+}

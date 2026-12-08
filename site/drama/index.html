@@ -4,6 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Token Drama</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#ff5fb0">
+<script>
+  // dark or light before the first paint: a saved choice, else the system setting
+  (function () {
+    var t = null; try { t = localStorage.getItem('td-theme'); } catch (e) {}
+    if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
 <meta name="description" content="Paste any Solana token. See who really made money on it: the cast, the plot, the twist. Data by CoinGecko API.">
 <meta property="og:title" content="Token Drama by Luminara">
 <meta property="og:description" content="Who really made money on your coin? The cast, the plot and the twist of any Solana token.">
@@ -18,10 +30,11 @@
 <meta name="twitter:image" content="https://luminarago.xyz/drama/og.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Space+Grotesk:wght@400;500;700&family=VT323&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=16">
 </head>
 <body>
 <div class="sky" aria-hidden="true"></div>
+<button id="theme" class="theme-btn" type="button" aria-label="switch dark or light theme" title="dark / light">☾</button>
 <main>
   <header class="hero">
     <div class="win">
@@ -29,9 +42,9 @@
       <div class="win-body">
         <p class="kicker">a reality show starring solana wallets</p>
         <h1>token<br>drama</h1>
-        <p class="sub">paste any Solana token. see who <b>really</b> made money on it, who bought the top, and who's secretly the same person.</p>
+        <p class="sub">paste any Solana token. see who <b>really</b> made money on it, who bought the top, and who's secretly the same person. paste your own wallet to see your season.</p>
         <form id="form" autocomplete="off">
-          <input id="token" placeholder="token address (mint)" spellcheck="false" aria-label="Solana token address">
+          <input id="token" placeholder="token address, or your wallet" spellcheck="false" aria-label="Solana token address">
           <button type="submit" id="go">roll the episode</button>
         </form>
         <p id="status" role="status"></p>
@@ -71,6 +84,11 @@
           <p class="kicker" id="ep-kicker"></p>
           <h2 id="ep-title"></h2>
           <p class="meta" id="ep-meta"></p>
+          <form id="vs-form" class="vs-form" autocomplete="off">
+            <span>⚔ battle it against</span>
+            <input id="vs-token" placeholder="another token address" spellcheck="false" aria-label="token to battle against">
+            <button type="submit">fight</button>
+          </form>
         </div>
       </div>
     </div>
@@ -124,6 +142,35 @@
     <p class="fine">every number comes from CoinGecko onchain data and the Solana blockchain at the time of the episode. wallets are addresses, not people we know. this is a story about what happened, not advice on what to buy.</p>
   </section>
 
+  <section id="battle" hidden>
+    <div class="ep-head win">
+      <div class="win-bar"><span>battle.exe</span><span class="dots"><i></i><i></i><i></i></span></div>
+      <div class="win-body">
+        <div id="b-head" class="b-head"></div>
+        <p class="meta" id="b-result"></p>
+        <div class="vid-actions"><a id="b-share" class="btn" target="_blank" rel="noopener">share the battle on X</a></div>
+      </div>
+    </div>
+    <div id="b-rows" class="b-rows"></div>
+    <p class="fine">both episodes built from CoinGecko onchain data and Solana at the time of the battle. "more drama" is a story score, not a rating of the token.</p>
+  </section>
+
+  <section id="season" hidden>
+    <div class="ep-head win">
+      <div class="win-bar"><span>season_recap.exe</span><span class="dots"><i></i><i></i><i></i></span></div>
+      <div class="win-body">
+        <p class="kicker" id="s-kicker"></p>
+        <h2 id="s-title"></h2>
+        <p class="meta" id="s-meta"></p>
+        <div class="vid-actions"><a id="s-share" class="btn" target="_blank" rel="noopener">share my season on X</a></div>
+      </div>
+    </div>
+    <h3 class="section">your roles</h3>
+    <div id="s-roles" class="cast"></div>
+    <p id="s-none" class="note" hidden>CoinGecko has no Solana trades for this wallet yet. every show needs at least one trade on a DEX.</p>
+    <p class="fine">numbers from CoinGecko's wallet PnL (Solana DEX trades) and the wallet's own history on Solana. a recap of what happened, not advice.</p>
+  </section>
+
   <dialog id="pic" class="pic win" aria-label="episode picture">
     <div class="win-bar"><span id="pic-name">episode.png</span><button type="button" id="pic-close" class="x" aria-label="close">×</button></div>
     <div class="win-body">
@@ -142,6 +189,6 @@
     <span>made by <a href="https://x.com/LuminaraGo" target="_blank" rel="noopener">@LuminaraGo</a> for the Long Tail hackathon · not financial advice</span>
   </footer>
 </main>
-<script type="module" src="app.js?v=11"></script>
+<script type="module" src="app.js?v=16"></script>
 </body>
 </html>
