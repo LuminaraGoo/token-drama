@@ -6,7 +6,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
   const cache = caches.default;
   const hit = await cache.match(request);
   if (hit) return hit;
-  const { status, body } = await handleApi(request.url, env);
+  const { status, body } = await handleApi(request.url, { SUBREQUEST_BUDGET: 44, ...env });
   const res = new Response(JSON.stringify(body), {
     status,
     headers: { 'content-type': 'application/json', 'cache-control': status === 200 ? 'public, max-age=600' : 'no-store' },
