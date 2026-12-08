@@ -54,7 +54,7 @@ function render(ep) {
     $('locked').textContent = `coming soon on this page: ${ep.locked.join(', ')} (CoinGecko Analyst data). what you see now is public data only.`;
   } else $('locked').hidden = true;
 
-  $('beats').innerHTML = ep.beats.map((b) => `<li class="${b.twist ? 'twist' : ''}">${esc(b.text)}</li>`).join('');
+  $('beats').innerHTML = ep.beats.map((b) => `<li class="${b.twist ? 'twist' : ''}">${esc(b.text)}${b.tx ? ` <a href="https://solscan.io/tx/${esc(b.tx)}" target="_blank" rel="noopener">see the tx ↗</a>` : ''}</li>`).join('');
 
   $('cast').innerHTML = ep.cast.map((c) => {
     const s = c.stats || {};
@@ -62,6 +62,7 @@ function render(ep) {
     const facts = [];
     if (w?.firstSeen && w.firstSeenExact) facts.push(`wallet ${ago(w.firstSeen).replace(' old', '')} old`);
     if (w?.txCount) facts.push(w.txCountCapped ? `very busy: ${w.txCount.toLocaleString('en-US')}+ txs` : `${w.txCount.toLocaleString('en-US')} txs ever`);
+    if (c.role === 'dev' && w?.txCountCapped) facts.push('busy deployer, maybe a launch service');
     if (w?.funder) facts.push(`funded by ${short(w.funder)}`);
     if (c.label) facts.push(c.label);
     const pnl = s.pnl != null && (s.buyUsd || s.sellUsd) ? `<div class="pnl ${s.pnl >= 0 ? 'up' : 'down'}">${signed(s.pnl)}</div>` : '';

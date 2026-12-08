@@ -73,6 +73,16 @@ test('links: shared funder and direct funding', () => {
   assert.equal(links.length, 2);
 });
 
+test('links: two cast wallets in the same transaction', () => {
+  const a = { address: 'A' }; Object.defineProperty(a, 'sigs', { value: new Set(['s1', 's2', 's3']) });
+  const b = { address: 'B' }; Object.defineProperty(b, 'sigs', { value: new Set(['s3', 's9', 's2']) });
+  const [l] = linkWallets([a, b]);
+  assert.equal(l.why, 'shared tx'); assert.equal(l.count, 2);
+  const cast = [{ title: 'the dev', address: 'A' }, { title: 'the whale', address: 'B' }];
+  const { beats } = storyline({ symbol: 'X', price, cast, links: [l] });
+  assert.match(beats.at(-1).text, /the dev and the whale appear in the same transaction 2 times/);
+});
+
 test('plot twist names the roles', () => {
   const cast = [{ role: 'dev', title: 'the dev', address: 'A' }, { role: 'winner', title: 'main character', address: 'B' }];
   const { beats } = storyline({ symbol: 'X', price, cast, links: [{ a: 'A', b: 'B', why: 'same funder', via: 'FFFFFFFFFF' }] });
