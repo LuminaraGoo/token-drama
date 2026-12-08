@@ -18,7 +18,7 @@
 <meta name="twitter:image" content="https://luminarago.xyz/drama/og.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Space+Grotesk:wght@400;500;700&family=VT323&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <div class="sky" aria-hidden="true"></div>
@@ -35,6 +35,24 @@
           <button type="submit" id="go">roll the episode</button>
         </form>
         <p id="status" role="status"></p>
+        <div id="loader" class="loader" hidden aria-hidden="true">
+          <div class="flyer">
+            <span class="trail"><i>♥</i><i>✦</i><i>♥</i><i>✧</i><i>♥</i><i>✦</i></span>
+            <svg class="kitty" viewBox="0 0 120 90" width="120" height="90">
+              <path class="cape" d="M38 40 Q14 30 4 46 Q18 50 10 64 Q26 58 40 56 Z"/>
+              <ellipse cx="60" cy="56" rx="26" ry="18" class="fur"/>
+              <path d="M84 54 q16 -6 14 -20" class="tail"/>
+              <circle cx="58" cy="36" r="20" class="fur"/>
+              <path d="M42 26 L40 8 L54 19 Z M74 26 L76 8 L62 19 Z" class="fur"/>
+              <path d="M44 23 L43 13 L51 19 Z M72 23 L73 13 L65 19 Z" class="ear"/>
+              <circle cx="51" cy="35" r="3" class="eye"/><circle cx="65" cy="35" r="3" class="eye"/>
+              <circle cx="52" cy="34" r="1" fill="#fff"/><circle cx="66" cy="34" r="1" fill="#fff"/>
+              <ellipse cx="46" cy="42" rx="4" ry="2.4" class="blush"/><ellipse cx="70" cy="42" rx="4" ry="2.4" class="blush"/>
+              <path d="M55 41 q3 3 6 0" class="mouth"/>
+              <path d="M44 70 l-2 9 M56 72 l0 9 M68 71 l2 9" class="paw"/>
+            </svg>
+          </div>
+        </div>
       </div>
     </div>
     <div class="hot">
@@ -60,13 +78,21 @@
       <div class="lid">
         <span class="cam"></span>
         <div class="screen">
-          <div class="desk-icons" aria-hidden="true">
-            <span>♡<i>my bags</i></span><span>✦<i>alpha.txt</i></span><span>☁<i>dms</i></span>
+          <div class="desk-icons">
+            <button type="button" data-app="bags">♡<i>my bags</i></button>
+            <button type="button" data-app="alpha">✦<i>alpha.txt</i></button>
+            <button type="button" data-app="dms">☁<i>dms</i><b class="badge">5</b></button>
           </div>
-          <canvas id="vid" width="1080" height="1920"></canvas>
-          <div class="desk-icons right" aria-hidden="true">
-            <span>✿<i>wishlist</i></span><span>♫<i>vibes.mp3</i></span><span>⌂<i>trash</i></span>
+          <div class="vid-wrap">
+            <canvas id="vid" width="1080" height="1920"></canvas>
+            <button id="sound" type="button" class="sound" hidden>🔈 tap for sound</button>
           </div>
+          <div class="desk-icons right">
+            <button type="button" data-app="vibes">♫<i>vibes.mp3</i></button>
+            <button type="button" data-app="wishlist">✿<i>wishlist</i></button>
+            <button type="button" data-app="trash">⌂<i>trash</i></button>
+          </div>
+          <div id="apps"></div>
         </div>
       </div>
       <div class="base"><span class="notch"></span></div>
@@ -101,6 +127,6 @@
     <span>made by <a href="https://x.com/LuminaraGo" target="_blank" rel="noopener">@LuminaraGo</a> for the Long Tail hackathon · not financial advice</span>
   </footer>
 </main>
-<script type="module" src="app.js?v=2"></script>
+<script type="module" src="app.js?v=3"></script>
 </body>
 </html>

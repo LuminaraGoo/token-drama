@@ -4,7 +4,7 @@
 
 Paste any Solana token and get its episode: the cast (the dev, the main character who sold the top, the wallet that bought it, the bot, the whale, diamond and paper hands), the plot (price and holders over time), and the twist (cast wallets funded by the same address, read straight from Solana).
 
-Every episode also plays as a 30-second vertical video on a pink laptop screen right on the page. Share it to X with one click (the link opens the episode and its video, with a card that names the token), or save it as an mp4 that is recorded in the browser, with no upload and no server rendering.
+Every episode also plays as a 30-second vertical video on a pink laptop screen right on the page. Share it to X with one click (the link opens the episode and its video, with a card that names the token), or save it as an mp4 that is recorded in the browser, with no upload and no server rendering. The video has music: pick a track in `vibes.mp3` on the laptop desktop and it plays with the episode and goes into the mp4. All tracks are CC0, listed in [MUSIC-SOURCES.md](MUSIC-SOURCES.md).
 
 Live: https://luminarago.xyz/drama/
 

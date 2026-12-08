@@ -1,4 +1,6 @@
-import { playEpisode, recordEpisode } from './video.js?v=2';
+import { playEpisode, recordEpisode } from './video.js?v=3';
+import * as music from './music.js?v=3';
+import { setupDesk } from './desk.js?v=3';
 
 const $ = (id) => document.getElementById(id);
 const API = new URL('api/', location.href).href;
@@ -24,6 +26,8 @@ async function roll(mint) {
   mint = mint.trim();
   if (!mint) return status('paste a token address first', true);
   $('go').disabled = true;
+  music.unlock(); music.preload();
+  $('loader').hidden = false;
   let i = 0; status(LOADING[0]);
   const tick = setInterval(() => status(LOADING[++i % LOADING.length]), 1800);
   try {
@@ -33,7 +37,7 @@ async function roll(mint) {
     render(ep); status('');
     history.replaceState(null, '', '?t=' + mint);
   } catch (e) { status(e.message, true); }
-  finally { clearInterval(tick); $('go').disabled = false; }
+  finally { clearInterval(tick); $('go').disabled = false; $('loader').hidden = true; }
 }
 
 let lastEp = null;
@@ -97,14 +101,20 @@ function shareUrl(ep) {
 function setupVideo(ep) {
   const cv = $('vid');
   const sym = String(ep.token.symbol || '').replace(/^\$/, '');
-  playEpisode(ep, cv, () => { $('vid-status').textContent = 'the end ♡ watch again, share it or save it'; });
-  $('vid-status').textContent = '';
+  const play = () => {
+    $('vid-status').textContent = '';
+    playEpisode(ep, cv, () => { $('vid-status').textContent = 'the end ♡ watch again, share it or save it'; })
+      .then(() => { $('sound').hidden = !music.state().locked; });
+  };
+  play();
+  $('sound').onclick = async () => { await music.unlock(); $('sound').hidden = true; play(); };
   const text = `${ep.title} 🎬\nwho really made money on $${sym}? the cast, the plot, the twist`;
   $('share').href = 'https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(shareUrl(ep));
-  $('replay').onclick = () => { $('vid-status').textContent = ''; playEpisode(ep, cv, () => { $('vid-status').textContent = 'the end ♡'; }); };
+  $('replay').onclick = async () => { await music.unlock(); play(); };
   $('save').onclick = async () => {
     const btns = [$('save'), $('replay')];
     btns.forEach((b) => { b.disabled = true; });
+    $('sound').hidden = true;
     try {
       const { blob, ext } = await recordEpisode(ep, cv, (p) => { $('vid-status').textContent = `recording in real time… ${Math.round(p * 100)}%`; });
       const a = document.createElement('a');
@@ -180,6 +190,7 @@ $('hot').addEventListener('click', (e) => {
 $('form').addEventListener('submit', (e) => { e.preventDefault(); roll($('token').value); });
 window.addEventListener('resize', () => { if (!$('episode').hidden && lastEp) drawChart(lastEp); });
 
+setupDesk();
 loadHot();
 const fromUrl = new URLSearchParams(location.search).get('t');
 if (fromUrl) { $('token').value = fromUrl; roll(fromUrl); }

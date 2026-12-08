@@ -1,5 +1,6 @@
 // Turns one episode into a 9:16 video, drawn on a canvas and recorded in the browser.
 // Every number on screen comes from the episode JSON: nothing is added here.
+import * as music from './music.js?v=3';
 
 const W = 1080; const H = 1920; const FPS = 30;
 const C = {
@@ -96,7 +97,7 @@ function drawIntro(g, s, lt, ep, img) {
   g.font = '50px VT323'; g.fillStyle = C.pink; g.fillText('a reality show starring solana wallets', 140, y + 170);
   const pop = back((lt - 0.3) / 0.6);
   g.save(); g.translate(140, y + 420); g.scale(pop, pop);
-  stroked(g, 'token', 0, 0, 230, C.pink); stroked(g, 'drama', 0, 220, 230, C.pink);
+  stroked(g, 'token', 0, 0, 210, C.pink); stroked(g, 'drama', 0, 230, 210, C.pink);
   g.restore();
   const t2 = clamp((lt - 1.1) / 0.5);
   g.globalAlpha = t2;
@@ -107,7 +108,7 @@ function drawIntro(g, s, lt, ep, img) {
   }
   g.fillStyle = C.ink; g.font = '64px "Bagel Fat One"';
   const lines = wrap(g, ep.title, img ? 560 : 780).slice(0, 3);
-  lines.forEach((l, i) => g.fillText(l, img ? 360 : 140, iy + 40 + i * 76));
+  lines.forEach((l, i) => g.fillText(l, img ? 360 : 140, iy + 40 + i * 84));
   g.globalAlpha = clamp((lt - 1.8) / 0.5);
   g.font = '500 38px "Space Grotesk"'; g.fillStyle = C.muted;
   g.fillText('who really made money on $' + String(ep.token.symbol).replace(/^\$/, '') + '?', 140, y + 1290);
@@ -115,11 +116,11 @@ function drawIntro(g, s, lt, ep, img) {
 }
 
 function drawPlot(g, s, lt, ep) {
-  const x = 70; const y = 240; const w = W - 140; const h = 1380;
+  const x = 70; const y = 220; const w = W - 140; const h = 1500;
   g.globalAlpha = clamp(lt / 0.3);
   windowFrame(g, x, y, w, h, 'the plot');
   const cs = ep.price.candles;
-  const cx = x + 50; const cy = y + 140; const cw = w - 100; const ch = 640;
+  const cx = x + 50; const cy = y + 150; const cw = w - 100; const ch = 540;
   const t0 = cs[0][0]; const t1 = cs[cs.length - 1][0];
   const lo = Math.min(...cs.map((c) => c[3])); const hi = Math.max(...cs.map((c) => c[2]));
   const logScale = hi / Math.max(lo, 1e-18) > 20; const f = logScale ? Math.log : (v) => v;
@@ -146,15 +147,16 @@ function drawPlot(g, s, lt, ep) {
   }
   const beats = ep.beats.filter((b) => !b.twist).slice(0, 4);
   g.font = '500 44px "Space Grotesk"';
-  let by = cy + ch + 90;
+  let by = cy + ch + 70;
   beats.forEach((b, i) => {
     const a = clamp((lt - 1.2 - i * 0.9) / 0.4);
     if (a <= 0) return;
     g.globalAlpha = a;
     const lines = wrap(g, b.text, cw - 60).slice(0, 2);
-    const bh = 36 + lines.length * 56;
+    const bh = 40 + lines.length * 60;
+    if (by + bh > y + h - 30) return; // only what fits inside the window
     g.fillStyle = '#fff'; rr(g, cx, by + (1 - a) * 30, cw, bh, 20); g.fill(); g.lineWidth = 4; g.strokeStyle = C.ink; g.stroke();
-    g.fillStyle = C.ink; lines.forEach((l, k) => g.fillText(l, cx + 30, by + (1 - a) * 30 + 64 + k * 56));
+    g.fillStyle = C.ink; lines.forEach((l, k) => g.fillText(l, cx + 30, by + (1 - a) * 30 + 66 + k * 60));
     by += bh + 22;
   });
   g.globalAlpha = 1;
@@ -163,7 +165,7 @@ function drawPlot(g, s, lt, ep) {
 function drawCast(g, s, lt, ep) {
   const c = s.c; const st = c.stats || {};
   g.font = '110px "Bagel Fat One"'; g.fillStyle = C.ink;
-  g.fillText('the cast', 90, 300);
+  g.fillText('the cast', 90, 310);
   g.font = '50px VT323'; g.fillStyle = C.muted; g.fillText(`${s.i + 1} / ${s.n}`, W - 190, 290);
   const p = back(lt / 0.55);
   const x = 90; const y = 400; const w = W - 180; const h = 1180;
@@ -182,7 +184,7 @@ function drawCast(g, s, lt, ep) {
   }
   g.globalAlpha = clamp((lt - 0.6) / 0.4);
   g.font = '500 54px "Space Grotesk"'; g.fillStyle = C.ink;
-  wrap(g, c.line, w - 110).slice(0, 7).forEach((l, i) => g.fillText(l, x + 55, ty + 40 + i * 70));
+  wrap(g, c.line, w - 110).slice(0, 6).forEach((l, i) => g.fillText(l, x + 55, ty + 40 + i * 74));
   const facts = [];
   const wl = c.wallet;
   if (wl?.firstSeen && wl.firstSeenExact) {
@@ -209,19 +211,19 @@ function drawTwist(g, s, lt) {
   if (!flick) {
     const k = back(lt / 0.6);
     g.save(); g.translate(W / 2, 640); g.scale(k, k); g.textAlign = 'center';
-    stroked(g, 'plot', 0, -40, 220, C.pink, false); stroked(g, 'twist', 0, 170, 220, C.pink, false);
+    stroked(g, 'plot', 0, -60, 200, C.pink, false); stroked(g, 'twist', 0, 170, 200, C.pink, false);
     g.restore(); g.textAlign = 'left';
   }
   const text = s.b.text.replace(/^plot twist:\s*/i, '');
   const shown = Math.floor(text.length * clamp((lt - 0.8) / 1.8));
   g.font = '600 58px "Space Grotesk"'; g.fillStyle = '#fff';
-  wrap(g, text.slice(0, shown), W - 200).slice(0, 8).forEach((l, i) => g.fillText(l, 100, 1060 + i * 80));
+  wrap(g, text.slice(0, shown), W - 200).slice(0, 8).forEach((l, i) => g.fillText(l, 100, 1060 + i * 84));
 }
 
 function drawOutro(g, s, lt) {
   const k = back(lt / 0.6);
   g.save(); g.translate(W / 2, 760); g.scale(k, k); g.textAlign = 'center';
-  stroked(g, 'who really', 0, -120, 140, C.pink); stroked(g, 'made money', 0, 30, 140, C.pink); stroked(g, 'on your coin?', 0, 180, 140, C.pink);
+  stroked(g, 'who really', 0, -150, 130, C.pink); stroked(g, 'made money', 0, 15, 130, C.pink); stroked(g, 'on your coin?', 0, 180, 130, C.pink);
   g.restore();
   g.globalAlpha = clamp((lt - 0.6) / 0.5);
   g.textAlign = 'center';
@@ -248,6 +250,7 @@ export function drawFrame(g, plan, t, ep, img) {
 }
 
 // ---------- recording ----------
+const MIMES_AV = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
 const MIMES = ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
 
 async function loadImage(src) {
@@ -268,10 +271,12 @@ async function prepare(ep, canvas) {
 }
 
 // Play in the page's screen. Returns stop(). Only one playback per canvas at a time.
-export async function playEpisode(ep, canvas, onEnd) {
+export async function playEpisode(ep, canvas, onEnd, { withMusic = true } = {}) {
   canvas._stop?.();
   const { g, plan, img } = await prepare(ep, canvas);
+  if (withMusic) await music.preload();
   let stopped = false;
+  if (withMusic) music.play({ length: plan.total });
   const t0 = performance.now();
   const tick = () => {
     if (stopped) return;
@@ -280,22 +285,27 @@ export async function playEpisode(ep, canvas, onEnd) {
     if (t < plan.total) requestAnimationFrame(tick); else onEnd?.();
   };
   requestAnimationFrame(tick);
-  canvas._stop = () => { stopped = true; };
+  canvas._stop = () => { if (!stopped && withMusic) music.stop(); stopped = true; };
   return canvas._stop;
 }
 
 export async function recordEpisode(ep, canvas, onProgress) {
   canvas._stop?.();
   const { g, plan, img } = await prepare(ep, canvas);
-  const mime = MIMES.find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m));
+  const ok = (m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m);
+  const sound = (await music.unlock()) && music.recordTrack();
+  const mime = (sound && MIMES_AV.find(ok)) || MIMES.find(ok);
   if (!mime) throw new Error('this browser cannot record video. try Chrome on a computer');
   const stream = canvas.captureStream(FPS);
-  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 10_000_000 });
+  if (sound) stream.addTrack(sound);
+  await music.preload();
+  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 10_000_000, audioBitsPerSecond: 160_000 });
   const chunks = [];
   rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
   const done = new Promise((r) => { rec.onstop = r; });
   drawFrame(g, plan, 0, ep, img);
   rec.start(250);
+  if (sound) await music.play({ length: plan.total });
   const t0 = performance.now();
   await new Promise((resolve) => {
     const tick = () => {
@@ -307,6 +317,7 @@ export async function recordEpisode(ep, canvas, onProgress) {
     requestAnimationFrame(tick);
   });
   rec.stop(); await done;
+  music.stop(0.05);
   const type = mime.split(';')[0];
   return { blob: new Blob(chunks, { type }), ext: type === 'video/mp4' ? 'mp4' : 'webm', seconds: plan.total };
 }
