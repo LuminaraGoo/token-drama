@@ -28,7 +28,7 @@ http.createServer(async (req, res) => {
     return res.end(img.bytes ? Buffer.from(img.bytes) : undefined);
   }
   if (url.pathname.startsWith('/drama/api/')) {
-    const { status, body } = await handleApi(url.href, env);
+    const { status, body } = await handleApi(url.href, { SUBREQUEST_BUDGET: 44, ...env }); // same limit as Cloudflare
     res.writeHead(status, { 'content-type': 'application/json' });
     return res.end(JSON.stringify(body));
   }

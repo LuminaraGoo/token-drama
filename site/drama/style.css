@@ -61,19 +61,23 @@ canvas { width: 100%; display: block; }
 
 .section { font-family: 'Bagel Fat One', cursive; font-weight: 400; font-size: 36px; margin: 30px 0 14px; }
 .cast { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; }
-.card { background: var(--card); border: 2px solid var(--ink); border-radius: 16px; box-shadow: var(--shadow); padding: 16px; display: grid; gap: 10px; position: relative; }
-.card .role { font: 26px/1 'VT323', monospace; color: #fff; background: var(--ink); align-self: start; justify-self: start; padding: 4px 10px 3px; border-radius: 8px; }
+.card { background: var(--card); border: 2px solid var(--ink); border-radius: 16px; box-shadow: var(--shadow); padding: 16px; display: flex; flex-direction: column; gap: 10px; position: relative; cursor: pointer; transition: transform .12s, box-shadow .12s; }
+.card:hover { transform: translate(-2px, -3px) rotate(-.4deg); box-shadow: 9px 10px 0 var(--ink); }
+.card:focus-visible { outline: 3px solid var(--pink); outline-offset: 3px; }
+.card .role { font: 26px/1 'VT323', monospace; color: #fff; background: var(--ink); align-self: flex-start; padding: 4px 10px 3px; border-radius: 8px; }
 .card[data-role=winner] .role { background: var(--green); }
 .card[data-role=bagholder] .role { background: var(--red); }
 .card[data-role=dev] .role { background: #8a46ff; }
 .card[data-role=whale] .role { background: #2c7be5; }
 .card[data-role=diamond] .role { background: #00a3c4; }
 .card[data-role=paper] .role { background: #ff8a1f; }
-.card .addr { font: 20px 'VT323', monospace; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
-.card .addr a { text-decoration: none; }
+.card .addr { font: 20px 'VT323', monospace; color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.card .addr a { text-decoration: none; font: 18px/1 'VT323', monospace; color: var(--ink); border: 1.5px solid var(--ink); border-radius: 999px; padding: 3px 9px 2px; background: var(--paper); transition: background .12s, color .12s; }
+.card:hover .addr a, .card .addr a:hover { background: var(--pink); color: #fff; }
 .card .line { font-size: 17px; line-height: 1.4; margin: 0; }
 .card .pnl { font-family: 'Bagel Fat One', cursive; font-size: 30px; }
-.card .facts { display: flex; flex-wrap: wrap; gap: 6px; }
+.card .facts { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; margin-top: auto; }
+.card .facts:empty { display: none; }
 .fact { font-size: 12px; border: 1.5px solid var(--ink); border-radius: 999px; padding: 2px 9px; background: var(--paper); }
 .fact.link { background: var(--ink); color: #fff; }
 /* the pink laptop the episode video plays in */
@@ -84,9 +88,8 @@ canvas { width: 100%; display: block; }
   background: radial-gradient(circle at 20% 20%, #ffe3f2 0, transparent 40%), radial-gradient(circle at 80% 70%, #e4d9ff 0, transparent 45%), linear-gradient(135deg, #ffd0ea, #d6c8ff); }
 .vid-wrap { position: relative; height: 100%; min-height: 0; }
 .screen canvas { height: 100%; width: auto; aspect-ratio: 4 / 5; display: block; border-left: 3px solid var(--ink); border-right: 3px solid var(--ink); background: #fff; }
-.desk-icons { display: flex; flex-direction: column; gap: 6px; padding: 12px 8px; align-items: flex-start; }
-.desk-icons.right { align-items: flex-end; }
-.desk-icons button { position: relative; display: grid; justify-items: center; gap: 2px; width: 74px; padding: 6px 2px; font-size: 22px; line-height: 1; color: var(--ink); background: none; border: 2px solid transparent; border-radius: 10px; cursor: pointer; }
+.desk-icons { display: flex; flex-direction: column; gap: 10px; padding: 16px 8px; align-items: center; }
+.desk-icons button { position: relative; display: grid; justify-items: center; align-content: start; gap: 5px; width: 84px; height: 62px; padding: 6px 2px; font-size: 22px; line-height: 1; color: var(--ink); background: none; border: 2px solid transparent; border-radius: 10px; cursor: pointer; }
 .desk-icons button:hover, .desk-icons button.on { background: #fff8; border-color: var(--ink); }
 .desk-icons button:active { transform: translateY(1px); }
 .desk-icons i { font: 15px/1.1 'VT323', monospace; font-style: normal; background: #fff9; padding: 0 4px; border-radius: 4px; }
@@ -174,7 +177,7 @@ button.ghost { background: #fff; color: var(--ink); }
 @media (max-width: 560px) {
   .screen { aspect-ratio: 10 / 9; }
   .desk-icons { padding: 8px 2px; }
-  .desk-icons button { width: 40px; font-size: 18px; }
+  .desk-icons button { width: 40px; height: 40px; font-size: 18px; }
   .desk-icons i { display: none; }
   .badge { right: 0; }
   .app { width: calc(100% - 20px); left: 10px !important; right: auto !important; z-index: 6; }

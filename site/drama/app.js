@@ -1,6 +1,6 @@
-import { playEpisode, recordEpisode } from './video.js?v=4';
-import * as music from './music.js?v=4';
-import { setupDesk } from './desk.js?v=4';
+import { playEpisode, recordEpisode } from './video.js?v=5';
+import * as music from './music.js?v=5';
+import { setupDesk } from './desk.js?v=5';
 
 const $ = (id) => document.getElementById(id);
 const API = new URL('api/', location.href).href;
@@ -72,7 +72,7 @@ function render(ep) {
     if (w?.funder) facts.push(`funded by ${short(w.funder)}`);
     if (c.label) facts.push(c.label);
     const pnl = s.pnl != null && (s.buyUsd || s.sellUsd) ? `<div class="pnl ${s.pnl >= 0 ? 'up' : 'down'}">${signed(s.pnl)}</div>` : '';
-    return `<article class="card" data-role="${esc(c.role)}">
+    return `<article class="card" data-role="${esc(c.role)}" data-href="https://solscan.io/account/${esc(c.address)}" tabindex="0" title="open this wallet on solscan">
       <span class="role">${esc(c.title)}</span>
       <div class="addr"><span>${esc(short(c.address))}</span><a href="https://solscan.io/account/${esc(c.address)}" target="_blank" rel="noopener">solscan ↗</a></div>
       ${pnl}
@@ -187,6 +187,13 @@ $('hot').addEventListener('click', (e) => {
   const b = e.target.closest('[data-mint]'); if (!b) return;
   $('token').value = b.dataset.mint; roll(b.dataset.mint);
 });
+// a cast card opens its wallet on solscan, unless you clicked a link inside it or were selecting text
+const openCard = (card) => card && window.open(card.dataset.href, '_blank', 'noopener');
+$('cast').addEventListener('click', (e) => {
+  if (e.target.closest('a') || String(getSelection())) return;
+  openCard(e.target.closest('.card[data-href]'));
+});
+$('cast').addEventListener('keydown', (e) => { if (e.key === 'Enter') openCard(e.target.closest('.card[data-href]')); });
 $('form').addEventListener('submit', (e) => { e.preventDefault(); roll($('token').value); });
 window.addEventListener('resize', () => { if (!$('episode').hidden && lastEp) drawChart(lastEp); });
 
