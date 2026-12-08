@@ -76,6 +76,30 @@ canvas { width: 100%; display: block; }
 .card .facts { display: flex; flex-wrap: wrap; gap: 6px; }
 .fact { font-size: 12px; border: 1.5px solid var(--ink); border-radius: 999px; padding: 2px 9px; background: var(--paper); }
 .fact.link { background: var(--ink); color: #fff; }
+/* the pink laptop the episode video plays in */
+.laptop { max-width: 760px; margin: 6px auto 18px; }
+.lid { position: relative; background: linear-gradient(160deg, #ffc4e2, #e9a3ff); border: 3px solid var(--ink); border-radius: 26px 26px 10px 10px; padding: 26px 22px 22px; box-shadow: var(--shadow); }
+.cam { position: absolute; top: 9px; left: 50%; width: 9px; height: 9px; margin-left: -4px; border-radius: 50%; background: var(--ink); }
+.screen { position: relative; display: flex; justify-content: center; align-items: stretch; gap: 10px; aspect-ratio: 16 / 10; border: 3px solid var(--ink); border-radius: 10px; overflow: hidden;
+  background: radial-gradient(circle at 20% 20%, #ffe3f2 0, transparent 40%), radial-gradient(circle at 80% 70%, #e4d9ff 0, transparent 45%), linear-gradient(135deg, #ffd0ea, #d6c8ff); }
+.screen canvas { height: 100%; width: auto; aspect-ratio: 9 / 16; display: block; border-left: 3px solid var(--ink); border-right: 3px solid var(--ink); background: #fff; }
+.desk-icons { display: flex; flex-direction: column; gap: 18px; padding: 16px 6px; font-size: 30px; color: var(--ink); flex: 1; align-items: center; }
+.desk-icons span { display: grid; justify-items: center; line-height: 1; }
+.desk-icons i { font: 18px/1.2 'VT323', monospace; font-style: normal; margin-top: 4px; background: #fff8; padding: 0 4px; border-radius: 4px; }
+.base { height: 22px; margin: 0 -34px; background: linear-gradient(#f6b6dc, #d58ad9); border: 3px solid var(--ink); border-top: 0; border-radius: 0 0 26px 26px; position: relative; box-shadow: var(--shadow); }
+.notch { position: absolute; left: 50%; top: 0; width: 120px; height: 9px; margin-left: -60px; background: #c06fc6; border: 2px solid var(--ink); border-top: 0; border-radius: 0 0 10px 10px; }
+.vid-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 26px 0 4px; }
+.btn, button.ghost { display: inline-flex; align-items: center; text-decoration: none; border: 2px solid var(--ink); border-radius: 12px; padding: 12px 18px; font: 700 16px 'Space Grotesk', sans-serif; cursor: pointer; box-shadow: 3px 3px 0 var(--ink); }
+.btn { background: var(--ink); color: #fff; }
+button.ghost { background: #fff; color: var(--ink); }
+.vid-status { text-align: center; font: 22px 'VT323', monospace; color: var(--muted); min-height: 1.2em; margin: 4px 0 22px; }
+@media (max-width: 560px) {
+  .desk-icons { display: none; }
+  .screen { aspect-ratio: 9 / 13; }
+  .lid { padding: 20px 12px 12px; }
+  .base { margin: 0 -16px; }
+}
+
 .note { background: #fff; border: 2px dashed var(--ink); border-radius: 12px; padding: 12px 14px; font-size: 15px; margin: 0 0 22px; }
 .fine { font-size: 13px; color: var(--muted); margin-top: 26px; max-width: 46em; }
 footer { display: flex; flex-direction: column; gap: 4px; text-align: center; font-size: 13px; color: var(--muted); margin-top: 40px; }

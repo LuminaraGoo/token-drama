@@ -7,6 +7,15 @@
 <meta name="description" content="Paste any Solana token. See who really made money on it: the cast, the plot, the twist. Data by CoinGecko API.">
 <meta property="og:title" content="Token Drama by Luminara">
 <meta property="og:description" content="Who really made money on your coin? The cast, the plot and the twist of any Solana token.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://luminarago.xyz/drama/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@LuminaraGo">
+<meta name="twitter:title" content="Token Drama by Luminara">
+<meta name="twitter:description" content="Who really made money on your coin? The cast, the plot and the twist of any Solana token.">
+<meta name="twitter:image" content="https://luminarago.xyz/drama/og.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Space+Grotesk:wght@400;500;700&family=VT323&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
@@ -46,6 +55,28 @@
         </div>
       </div>
     </div>
+
+    <div class="laptop" aria-label="episode video">
+      <div class="lid">
+        <span class="cam"></span>
+        <div class="screen">
+          <div class="desk-icons" aria-hidden="true">
+            <span>♡<i>my bags</i></span><span>✦<i>alpha.txt</i></span><span>☁<i>dms</i></span>
+          </div>
+          <canvas id="vid" width="1080" height="1920"></canvas>
+          <div class="desk-icons right" aria-hidden="true">
+            <span>✿<i>wishlist</i></span><span>♫<i>vibes.mp3</i></span><span>⌂<i>trash</i></span>
+          </div>
+        </div>
+      </div>
+      <div class="base"><span class="notch"></span></div>
+    </div>
+    <div class="vid-actions">
+      <button id="replay" type="button" class="ghost">▶ watch again</button>
+      <a id="share" class="btn" target="_blank" rel="noopener">share on X</a>
+      <button id="save" type="button" class="ghost">save mp4</button>
+    </div>
+    <p id="vid-status" class="vid-status" role="status"></p>
 
     <div id="locked" class="note" hidden></div>
 

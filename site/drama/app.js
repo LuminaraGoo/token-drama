@@ -1,3 +1,5 @@
+import { playEpisode, recordEpisode } from './video.js';
+
 const $ = (id) => document.getElementById(id);
 const API = new URL('api/', location.href).href;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -82,7 +84,38 @@ function render(ep) {
 
   $('episode').hidden = false;
   drawChart(ep);
-  $('episode').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  setupVideo(ep);
+  const watch = new URLSearchParams(location.search).get('watch');
+  (watch ? document.querySelector('.laptop') : $('episode')).scrollIntoView({ behavior: 'smooth', block: watch ? 'center' : 'start' });
+}
+
+// ---------- the episode video: plays in the pink laptop, shares as a link, saves as a file ----------
+function shareUrl(ep) {
+  return `${location.origin}${location.pathname}?t=${ep.token.address}&watch=1`;
+}
+
+function setupVideo(ep) {
+  const cv = $('vid');
+  const sym = String(ep.token.symbol || '').replace(/^\$/, '');
+  playEpisode(ep, cv, () => { $('vid-status').textContent = 'the end ♡ watch again, share it or save it'; });
+  $('vid-status').textContent = '';
+  const text = `${ep.title} 🎬\nwho really made money on $${sym}? the cast, the plot, the twist`;
+  $('share').href = 'https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(shareUrl(ep));
+  $('replay').onclick = () => { $('vid-status').textContent = ''; playEpisode(ep, cv, () => { $('vid-status').textContent = 'the end ♡'; }); };
+  $('save').onclick = async () => {
+    const btns = [$('save'), $('replay')];
+    btns.forEach((b) => { b.disabled = true; });
+    try {
+      const { blob, ext } = await recordEpisode(ep, cv, (p) => { $('vid-status').textContent = `recording in real time… ${Math.round(p * 100)}%`; });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${sym.toLowerCase().replace(/[^a-z0-9]/g, '') || 'token'}-drama.${ext}`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+      $('vid-status').textContent = ext === 'mp4' ? 'saved ♡ attach the mp4 to your post' : 'saved as .webm (this browser has no mp4). Chrome saves mp4';
+    } catch (e) { $('vid-status').textContent = e.message; }
+    finally { btns.forEach((b) => { b.disabled = false; }); }
+  };
 }
 
 function drawChart(ep) {

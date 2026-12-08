@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { handleApi } from './lib/handler.mjs';
+import { proxyImage } from './lib/img.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const env = { ...process.env };
@@ -21,6 +22,11 @@ const port = Number(env.PORT) || 8787;
 
 http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${port}`);
+  if (url.pathname === '/drama/api/img') {
+    const img = await proxyImage(url.searchParams.get('u') || '');
+    res.writeHead(img.status, img.headers || {});
+    return res.end(img.bytes ? Buffer.from(img.bytes) : undefined);
+  }
   if (url.pathname.startsWith('/drama/api/')) {
     const { status, body } = await handleApi(url.href, env);
     res.writeHead(status, { 'content-type': 'application/json' });
