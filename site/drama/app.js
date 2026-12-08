@@ -1,7 +1,7 @@
-import { playEpisode, recordEpisode } from './video.js?v=7';
-import * as music from './music.js?v=7';
-import { setupDesk } from './desk.js?v=7';
-import { episodePicture } from './card.js?v=7';
+import { playEpisode, recordEpisode } from './video.js?v=8';
+import * as music from './music.js?v=8';
+import { setupDesk } from './desk.js?v=8';
+import { episodePicture } from './card.js?v=8';
 
 const $ = (id) => document.getElementById(id);
 const API = new URL('api/', location.href).href;
@@ -73,12 +73,15 @@ function render(ep) {
     if (w?.funder) facts.push(`funded by ${short(w.funder)}`);
     if (c.label) facts.push(c.label);
     const pnl = s.pnl != null && (s.buyUsd || s.sellUsd) ? `<div class="pnl ${s.pnl >= 0 ? 'up' : 'down'}">${signed(s.pnl)}</div>` : '';
-    return `<article class="card" data-role="${esc(c.role)}" data-href="https://solscan.io/account/${esc(c.address)}" tabindex="0" title="open this wallet on solscan">
+    const onChart = hasLevels(c);
+    const gt = ep.token.pool?.address ? `https://www.geckoterminal.com/solana/pools/${ep.token.pool.address}` : `https://www.geckoterminal.com/solana/tokens/${ep.token.address}`;
+    return `<article class="card" data-role="${esc(c.role)}" data-addr="${esc(c.address)}" data-href="https://solscan.io/account/${esc(c.address)}" tabindex="0" title="${onChart ? 'show where this wallet bought and sold on the chart' : 'open this wallet on solscan'}">
       <span class="role">${esc(c.title)}</span>
-      <div class="addr"><span>${esc(short(c.address))}</span><a href="https://solscan.io/account/${esc(c.address)}" target="_blank" rel="noopener">solscan ↗</a></div>
+      <div class="addr"><span>${esc(short(c.address))}</span><span class="links"><a href="https://solscan.io/account/${esc(c.address)}" target="_blank" rel="noopener" title="this wallet on solscan">solscan ↗</a><a class="cg" href="${esc(gt)}" target="_blank" rel="noopener" title="the chart and every trade on CoinGecko's GeckoTerminal. tap the filter next to a wallet to see only its trades">CoinGecko ↗</a></span></div>
       ${pnl}
       <p class="line">${esc(c.line)}</p>
       <div class="facts">${facts.map((f) => `<span class="fact">${esc(f)}</span>`).join('')}${c.linked ? '<span class="fact link">linked to the cast</span>' : ''}</div>
+      ${onChart ? '<button type="button" class="chart-btn">see it on the chart ↑</button>' : ''}
     </article>`;
   }).join('') + verdictCard(ep);
   const noCast = ep.cast.length < 2;
@@ -89,6 +92,7 @@ function render(ep) {
 
   $('episode').hidden = false;
   if ($('pic-open')) $('pic-open').onclick = () => openPicture(ep);
+  focus = null; $('focus').hidden = true;
   drawChart(ep);
   setupVideo(ep);
   const watch = new URLSearchParams(location.search).get('watch');
@@ -224,6 +228,25 @@ function setupVideo(ep) {
   };
 }
 
+// ---------- one cast member on the chart: their average buy and sell price, from CoinGecko top traders ----------
+let focus = null;
+const hasLevels = (c) => !!(c.stats?.avgBuy || c.stats?.avgSell);
+function showOnChart(c) {
+  focus = focus?.address === c.address ? null : c;
+  document.querySelectorAll('.card').forEach((el) => el.classList.toggle('focus', el.dataset.addr === focus?.address));
+  drawChart(lastEp);
+  const box = $('focus');
+  if (!focus) { box.hidden = true; return; }
+  const s = focus.stats;
+  box.hidden = false;
+  box.innerHTML = `<span class="who">${esc(focus.title)} · ${esc(short(focus.address))}</span>
+    ${s.avgBuy ? `<span class="lg buy">bought at ${usd(s.avgBuy)} on average</span>` : '<span class="lg">no DEX buy on record</span>'}
+    ${s.avgSell ? `<span class="lg sell">sold at ${usd(s.avgSell)} on average</span>` : '<span class="lg">never sold</span>'}
+    <button type="button" class="x" aria-label="hide">×</button>`;
+  box.querySelector('.x').onclick = () => showOnChart(focus);
+  $('chart').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
 function drawChart(ep) {
   const cv = $('chart');
   const dpr = window.devicePixelRatio || 1;
@@ -262,6 +285,23 @@ function drawChart(ep) {
   const label = 'peak ' + usd(p.ath);
   g.fillText(label, Math.min(Math.max(px - g.measureText(label).width / 2, 4), W - g.measureText(label).width - 4), Math.max(py - 9, 12));
 
+  if (focus && focus.stats) {
+    const lines = [[focus.stats.avgBuy, '#12a36b', 'bought ~'], [focus.stats.avgSell, '#e3365b', 'sold ~']].filter(([v]) => v);
+    for (const [v, col, word] of lines) {
+      const inside = v >= lo && v <= hi;
+      const ly = Math.min(Math.max(y(Math.min(Math.max(v, lo), hi)), pad.t + 2), H - pad.b - 2);
+      g.strokeStyle = col; g.lineWidth = 2.5; g.setLineDash([8, 6]);
+      g.beginPath(); g.moveTo(pad.l, ly); g.lineTo(W - pad.r, ly); g.stroke(); g.setLineDash([]);
+      const lab = `${word}${usd(v)}${inside ? '' : v < lo ? ' (below the chart)' : ' (above the chart)'}`;
+      g.font = '700 13px Space Grotesk';
+      const lw = g.measureText(lab).width + 14;
+      const lx = word.startsWith('sold') ? W - pad.r - lw - 4 : pad.l + 4;
+      const ty = ly > H / 2 ? ly - 24 : ly + 6;
+      g.fillStyle = col; g.beginPath(); g.roundRect(lx, ty, lw, 20, 10); g.fill();
+      g.fillStyle = '#fff'; g.fillText(lab, lx + 7, ty + 14);
+    }
+  }
+
   g.fillStyle = '#7a5f88'; g.font = '12px Space Grotesk';
   const d = (s) => new Date(s * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
   g.fillText(d(t0), pad.l, H - 6);
@@ -284,7 +324,11 @@ $('hot').addEventListener('click', (e) => {
   $('token').value = b.dataset.mint; roll(b.dataset.mint);
 });
 // a cast card opens its wallet on solscan, unless you clicked a link inside it or were selecting text
-const openCard = (card) => card && window.open(card.dataset.href, '_blank', 'noopener');
+const openCard = (card) => {
+  if (!card) return;
+  const c = lastEp?.cast.find((x) => x.address === card.dataset.addr);
+  if (c && hasLevels(c)) showOnChart(c); else window.open(card.dataset.href, '_blank', 'noopener');
+};
 $('cast').addEventListener('click', (e) => {
   if (e.target.closest('a') || String(getSelection())) return;
   openCard(e.target.closest('.card[data-href]'));

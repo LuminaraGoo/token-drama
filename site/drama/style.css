@@ -92,6 +92,17 @@ canvas { width: 100%; display: block; }
 .pic .win-bar .x { width: 26px; height: 26px; padding: 0; border-radius: 50%; background: #fff; color: var(--ink); font: 700 14px/1 'Space Grotesk', sans-serif; box-shadow: none; }
 .pic img { display: block; width: 100%; aspect-ratio: 16 / 9; border: 2px solid var(--ink); border-radius: 12px; background: linear-gradient(135deg, #ffd6ec, #d9ccff); }
 .pic .vid-actions { margin-top: 16px; }
+.card .links { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.card .addr a.cg { background: #fff; }
+.card:hover .addr a.cg { background: var(--lilac); color: #fff; }
+.card .addr a.cg:hover { background: #8cc63f; color: #fff; }
+.card.focus { outline: 3px solid var(--pink); outline-offset: 3px; }
+.chart-btn, .chart-btn:hover, .chart-btn:active { align-self: flex-start; margin-top: 2px; padding: 5px 10px; font: 700 12px 'Space Grotesk', sans-serif; background: var(--paper); color: var(--ink); border: 1.5px dashed var(--ink); border-radius: 999px; box-shadow: none; transform: none; }
+.card:hover .chart-btn { background: var(--pink-2); }
+.focus-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 4px; padding: 8px 10px; background: #fff; border: 2px solid var(--ink); border-radius: 12px; font-size: 13px; }
+.focus-bar .who { font: 20px/1 'VT323', monospace; }
+.focus-bar .lg.buy { color: #12a36b; font-weight: 700; } .focus-bar .lg.sell { color: #e3365b; font-weight: 700; }
+.focus-bar .x { margin-left: auto; width: 24px; height: 24px; padding: 0; border-radius: 50%; background: #fff; color: var(--ink); font: 700 13px/1 'Space Grotesk', sans-serif; box-shadow: none; }
 .fact { font-size: 12px; border: 1.5px solid var(--ink); border-radius: 999px; padding: 2px 9px; background: var(--paper); }
 .fact.link { background: var(--ink); color: #fff; }
 /* the pink laptop the episode video plays in */
