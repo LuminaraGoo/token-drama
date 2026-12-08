@@ -92,7 +92,9 @@ canvas { width: 100%; display: block; }
 .pic .win-bar .x { width: 26px; height: 26px; padding: 0; border-radius: 50%; background: #fff; color: var(--ink); font: 700 14px/1 'Space Grotesk', sans-serif; box-shadow: none; }
 .pic img { display: block; width: 100%; aspect-ratio: 16 / 9; border: 2px solid var(--ink); border-radius: 12px; background: linear-gradient(135deg, #ffd6ec, #d9ccff); }
 .pic .vid-actions { margin-top: 16px; }
-.card .links { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.card .addr { flex-wrap: wrap; row-gap: 6px; }
+.card .addr > span:first-child { white-space: nowrap; }
+.card .links { display: flex; gap: 6px; flex-wrap: nowrap; margin-left: auto; }
 .card .addr a.cg { background: #fff; }
 .card:hover .addr a.cg { background: var(--lilac); color: #fff; }
 .card .addr a.cg:hover { background: #8cc63f; color: #fff; }

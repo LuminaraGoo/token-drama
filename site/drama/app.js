@@ -1,7 +1,7 @@
-import { playEpisode, recordEpisode } from './video.js?v=8';
-import * as music from './music.js?v=8';
-import { setupDesk } from './desk.js?v=8';
-import { episodePicture } from './card.js?v=8';
+import { playEpisode, recordEpisode } from './video.js?v=9';
+import * as music from './music.js?v=9';
+import { setupDesk } from './desk.js?v=9';
+import { episodePicture } from './card.js?v=9';
 
 const $ = (id) => document.getElementById(id);
 const API = new URL('api/', location.href).href;
@@ -303,7 +303,8 @@ function drawChart(ep) {
   }
 
   g.fillStyle = '#7a5f88'; g.font = '12px Space Grotesk';
-  const d = (s) => new Date(s * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  const long = t1 - t0 > 300 * 86400; // over ~10 months: show the year too
+  const d = (s) => new Date(s * 1000).toLocaleDateString('en-GB', long ? { day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' });
   g.fillText(d(t0), pad.l, H - 6);
   const end = d(t1); g.fillText(end, W - pad.r - g.measureText(end).width, H - 6);
 }

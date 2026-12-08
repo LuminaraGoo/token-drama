@@ -1,5 +1,5 @@
 // The laptop desktop: little apps that open over the screen. Just for fun, no data in here.
-import * as music from './music.js?v=8';
+import * as music from './music.js?v=9';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
