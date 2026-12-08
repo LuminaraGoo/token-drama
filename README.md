@@ -4,7 +4,7 @@
 
 Paste any Solana token and get its episode: the cast (the dev, the main character who sold the top, the wallet that bought it, the bot, the whale, diamond and paper hands), the plot (price and holders over time), and the twist (cast wallets funded by the same address, read straight from Solana).
 
-Live (soon): https://luminarago.xyz/drama/
+Live: https://luminarago.xyz/drama/
 
 Built for the **Long Tail Solana Hackathon** by Coingecko API × Superteam, track: **Consumer Apps**. Started from scratch during the hackathon: first commit on 2026-12-08.
 
@@ -35,3 +35,12 @@ npm test                # offline tests
 On Cloudflare Pages, `functions/drama/api/[[path]].js` serves the API and the key lives in the project secrets, never in the browser.
 
 Not financial advice. An episode is a record of what wallets did, not a judgement of people and not a recommendation.
+
+## Deploy
+
+```bash
+./build-deploy.sh                                   # main site dist + /drama into deploy/public
+npx wrangler pages deploy deploy/public --project-name luminarago --branch main
+```
+
+Secrets on the Pages project: `CG_API_KEY`, `CG_API_PLAN`, `SOLANA_RPC_URL`. The function keeps each episode under Cloudflare's 50 outgoing requests per visit (Solana calls are batched).
