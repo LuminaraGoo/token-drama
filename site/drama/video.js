@@ -1,6 +1,6 @@
 // Turns one episode into a 9:16 video, drawn on a canvas and recorded in the browser.
 // Every number on screen comes from the episode JSON: nothing is added here.
-import * as music from './music.js?v=17';
+import * as music from './music.js?v=18';
 
 const W = 1080; const H = 1350; const FPS = 30; // 4:5, fills the laptop screen and the X feed
 const C = {

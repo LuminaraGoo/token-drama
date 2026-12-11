@@ -1,7 +1,7 @@
-import { playEpisode, recordEpisode } from './video.js?v=17';
-import * as music from './music.js?v=17';
-import { setupDesk } from './desk.js?v=17';
-import { episodePicture } from './card.js?v=17';
+import { playEpisode, recordEpisode } from './video.js?v=18';
+import * as music from './music.js?v=18';
+import { setupDesk } from './desk.js?v=18';
+import { episodePicture, battlePicture } from './card.js?v=18';
 
 const $ = (id) => document.getElementById(id);
 const API = new URL('api/', location.href).href;
@@ -91,12 +91,13 @@ async function battle(a, b) {
 function renderBattle(A, B) {
   const side = (ep) => `<div class="b-side">${ep.token.image ? `<img src="${esc(ep.token.image)}" alt="">` : '<span class="ph"></span>'}<b>$${esc(ep.token.symbol)}</b><small>${esc(ep.title)}</small></div>`;
   $('b-head').innerHTML = `${side(A)}<span class="b-vs">vs</span>${side(B)}`;
-  let a = 0; let b = 0;
+  let a = 0; let b = 0; const bRows = [];
   $('b-rows').innerHTML = ROWS.map(([label, get, show, more]) => {
     const va = get(A); const vb = get(B);
     let win = 0;
     if (va != null && vb != null && va !== vb) win = (more === 'max' ? va > vb : va < vb) ? 1 : 2;
     if (win === 1) a++; if (win === 2) b++;
+    bRows.push({ label, a: va == null ? '—' : show(va), b: vb == null ? '—' : show(vb), win });
     const cell = (v, w) => `<span class="b-cell ${w ? 'won' : ''}">${v == null ? '—' : esc(show(v))}${w ? ' ✦' : ''}</span>`;
     return `<div class="b-row">${cell(va, win === 1)}<span class="b-label">${esc(label)}</span>${cell(vb, win === 2)}</div>`;
   }).join('');
@@ -104,7 +105,10 @@ function renderBattle(A, B) {
   const result = a === b ? `a tie: ${a} to ${b}. both shows are a mess.` : `more drama: $${a > b ? sa : sb}, ${Math.max(a, b)} of ${ROWS.length} rounds.`;
   $('b-result').textContent = result + ' ✦ marks the side with more drama in that round.';
   const text = `$${sa} vs $${sb} 🎬⚔\n${result}\n\nwhich show is messier?`;
-  $('b-share').href = 'https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(location.origin + location.pathname + `?vs=${A.token.address},${B.token.address}`);
+  const bUrl = location.origin + location.pathname + `?vs=${A.token.address},${B.token.address}`;
+  $('b-share').href = 'https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(bUrl);
+  const slug = (t) => String(t).toLowerCase().replace(/[^a-z0-9]/g, '') || 'token';
+  $('b-pic').onclick = () => showPicture(battlePicture(A, B, bRows, result), `${slug(sa)}-vs-${slug(sb)}.png`, `$${sa} vs $${sb} 🎬⚔\n${bUrl}`);
   $('episode').hidden = true; $('season').hidden = true;
   $('battle').hidden = false;
   $('battle').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -265,14 +269,16 @@ function verdictCard(ep) {
 
 // ---------- the episode as one picture: copy it, save it, or share it from a phone ----------
 let picUrl = null;
-async function openPicture(ep) {
+function openPicture(ep) {
   const v = verdict(ep);
   const name = `${v.sym.toLowerCase().replace(/[^a-z0-9]/g, '') || 'token'}-drama.png`;
+  return showPicture(episodePicture(ep, v), name, `the $${v.sym} verdict 🎬\n${shareUrl(ep)}`);
+}
+async function showPicture(blobP, name, shareText) {
   $('pic-name').textContent = name;
   $('pic-status').textContent = 'drawing the picture…';
   $('pic-img').removeAttribute('src');
   $('pic').showModal();
-  const blobP = episodePicture(ep, v);
   const blob = await blobP;
   if (picUrl) URL.revokeObjectURL(picUrl);
   picUrl = URL.createObjectURL(blob);
@@ -283,7 +289,7 @@ async function openPicture(ep) {
   const canShare = matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] });
   $('pic-share').hidden = !canShare;
   $('pic-share').onclick = async () => {
-    try { await navigator.share({ files: [file], text: `the $${v.sym} verdict 🎬\n${shareUrl(ep)}` }); $('pic-status').textContent = 'sent ♡'; }
+    try { await navigator.share({ files: [file], text: shareText }); $('pic-status').textContent = 'sent ♡'; }
     catch (e) { if (e.name !== 'AbortError') $('pic-status').textContent = 'could not open sharing here: ' + e.message; }
   };
   $('pic-copy').hidden = !(navigator.clipboard?.write && window.ClipboardItem);

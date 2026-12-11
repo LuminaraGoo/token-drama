@@ -161,3 +161,53 @@ export async function episodePicture(ep, v) {
 
   return new Promise((res) => cv.toBlob(res, 'image/png'));
 }
+
+// One picture of a battle: both tokens, the verdict line and every round, 1600 x 900.
+// rows: [{ label, a, b, win }] with a/b already formatted the same way as on the page, win = 0 | 1 | 2.
+export async function battlePicture(A, B, rows, result) {
+  await Promise.all(['64px "Bagel Fat One"', '34px VT323', '500 25px "Space Grotesk"', '700 32px "Space Grotesk"', '20px "Space Grotesk"'].map((f) => document.fonts.load(f)));
+  const logoOf = (ep) => (ep.token.image ? loadImg(new URL('api/img?u=' + encodeURIComponent(ep.token.image), location.href).href, true) : null);
+  const [la, lb, kitty] = await Promise.all([logoOf(A), logoOf(B), loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(KITTY))]);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d');
+  background(g);
+  g.textAlign = 'center';
+
+  g.font = '30px VT323'; g.fillStyle = C.pink; g.fillText('battle.exe · two solana reality shows, one screen', W / 2, 50);
+  if (kitty) { g.save(); g.translate(1400, 20); g.rotate(-0.08); g.drawImage(kitty, 0, 0, 160, 120); g.restore(); }
+
+  const side = (ep, logo, cx) => {
+    const cy = 128; const r = 58;
+    g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2);
+    if (logo) { g.save(); g.clip(); g.drawImage(logo, cx - r, cy - r, r * 2, r * 2); g.restore(); } else { g.fillStyle = C.pink2; g.fill(); }
+    g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.lineWidth = 4; g.strokeStyle = C.ink; g.stroke();
+    let sym = '$' + String(ep.token.symbol || '?').replace(/^\$/, '');
+    g.font = '52px "Bagel Fat One"';
+    while (g.measureText(sym).width > 520 && sym.length > 4) sym = sym.slice(0, -1);
+    g.fillStyle = C.ink; g.fillText(sym, cx + 3, 243); g.fillStyle = C.pink; g.fillText(sym, cx, 240);
+  };
+  side(A, la, 430); side(B, lb, 1170);
+  g.font = '84px "Bagel Fat One"'; g.fillStyle = C.ink; g.fillText('vs', W / 2 + 4, 194); g.fillStyle = '#fff'; g.fillText('vs', W / 2, 190);
+
+  g.font = '500 25px "Space Grotesk"'; g.fillStyle = C.ink; g.fillText(result, W / 2, 288);
+
+  const x = 60; const w = W - 120; const rh = 50; const gap = 8; let y = 312;
+  for (const r of rows) {
+    g.fillStyle = C.ink; rr(g, x + 5, y + 5, w, rh, 14); g.fill();
+    g.fillStyle = '#fff'; rr(g, x, y, w, rh, 14); g.fill(); g.lineWidth = 3; g.strokeStyle = C.ink; g.stroke();
+    g.font = '32px VT323'; g.fillStyle = C.muted; g.fillText(r.label, W / 2, y + 34);
+    g.font = '700 30px "Space Grotesk"';
+    g.fillStyle = r.win === 1 ? C.pink : C.ink; g.fillText(r.a + (r.win === 1 ? ' ✦' : ''), 330, y + 36);
+    g.fillStyle = r.win === 2 ? C.pink : C.ink; g.fillText(r.b + (r.win === 2 ? ' ✦' : ''), W - 330, y + 36);
+    y += rh + gap;
+  }
+
+  g.textAlign = 'left';
+  g.fillStyle = C.ink; rr(g, x, H - 58, 330, 42, 21); g.fill();
+  g.font = '24px "Bagel Fat One"'; g.fillStyle = '#fff'; g.fillText('luminarago.xyz/drama', x + 22, H - 29);
+  g.font = '20px "Space Grotesk"'; g.fillStyle = C.muted; g.textAlign = 'right';
+  g.fillText('✦ = more drama · data by CoinGecko API · not financial advice', W - x, H - 30);
+  g.textAlign = 'left';
+
+  return new Promise((res) => cv.toBlob(res, 'image/png'));
+}
